@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Shared source of truth for this project. Every teammate's Claude Code reads this file at the start of a session. If code, chat or assumptions conflict with it, stop and ask.
+Shared source of truth for this project. Every teammate's Claude Code reads this file at the start of a session. Later changes are recorded in [docs/changes.md](docs/changes.md), and its newest entry wins over this file. If code, chat or assumptions conflict with these two files, stop and ask.
 
 ## Project
 
@@ -38,13 +38,13 @@ The pet reflects the player's **whole financial health**, not only how much they
 
 One round is one in-game month:
 
-1. **Salary:** player receives a monthly salary, and any loan repayment is due.
-2. **Budget:** player splits the money between Needs, Wants, Savings and, optionally, Investments.
+1. **Salary:** the monthly salary is added to the unallocated balance, then any loan repayment is taken out of it. The server does both once per month, in one transaction, so refreshing the page cannot repeat them.
+2. **Budget:** player splits everything left in unallocated between Needs, Wants, Savings and, optionally, Investments. Money for Investments goes into Savings first, then buys the holding in the same transaction. Unallocated must be 0 before the player can continue.
 3. **Care:** player buys food, soap and other items for the pet.
-4. **Life event:** one random event appears with three choices.
+4. **Life event:** one random event appears with three choices. Bonus money goes into unallocated and is budgeted the next month.
 5. **Result:** pet stats and money update; show what changed, why, and a short tip.
 
-After the final month, show the game-over screen, then the financial report and player evaluation.
+After the final month, show the game-over screen, then the financial report and player evaluation. The report counts any money still unallocated.
 
 ### Example event
 
@@ -73,10 +73,39 @@ The pet falls sick and the vet costs RM80.
 Stored in the database and owned by the server. Do not rename or restructure it without telling the whole team.
 
 - **Pet stats (0-100):** hunger (100 = full), cleanliness, happiness, health
-- **Money:** needs balance, wants balance, savings, investments, debt
-- **Progress:** current month, savings goal, event history, monthly history (for charts and the report)
+- **Money:** unallocated balance, needs balance, wants balance, savings, investments, debt
+  - **Unallocated:** money received but not yet budgeted (salary and event bonuses).
+  - **Unallocated, Needs, Wants and Savings:** one number each, never below 0. Any change that would cause this is rejected, and the player is told why.
+  - **Investments:** a list. Each has an id, option, amount invested, current value, month started, status (active/sold), month sold and sale value.
+  - **Debt:** a list of loans. Each has an id, amount borrowed, amount owed, monthly repayment, month taken, reason and status (active/paid).
+- **Progress:** current month, savings goal (target amount, reached yes/no, month reached), event history, monthly history (for charts and the report)
 
-Modules return their effects (for example: savings -80, health +30). One shared server-side update function applies them, so no module edits another module's values directly.
+**Money format:** store every amount as whole sen (RM80 = 8000) to avoid rounding errors, and display it as RM.
+
+**Totals:** calculate total investments and total debt from the active records. Never store them separately.
+
+### Effects
+
+Modules return a list of effects and never edit another module's values directly. There are two kinds:
+
+- **Number change:** target, change, reason. Example: `savings`, `-8000`, "Paid the vet from savings".
+- **Record action:** action, details, reason. It changes both the record and the money, so never add a separate number change for the same money.
+
+| Record action | What it does |
+|---|---|
+| Take loan | Adds the loan and puts the borrowed amount into Needs |
+| Repay loan | Monthly repayment: taken from unallocated before budgeting, and reduces the amount owed |
+| Buy investment | Deducts from Savings and creates the holding |
+| Sell investment | Marks the holding as sold and puts its current value into Savings |
+| Update investment value | Changes a holding's current value. Server only, once per month for each active holding; clients cannot send it |
+| Reach goal | Records the month and gives the reward, once only. Triggered automatically by the update function |
+
+One shared server-side update function validates the whole list, then applies all of it or none of it in one database transaction. It keeps pet stats between 0 and 100. After every update it checks the savings goal, and triggers "reach goal" when savings meet the target. The goal stays reached even if savings later drop.
+
+### Preventing stuck players
+
+- Every life event has at least one choice that costs no money and is always available. It still has a fair consequence, such as slower recovery or lower happiness, and the player must be able to recover from it. Loans are only an extra option.
+- Loans are limited so that total monthly repayments always leave enough salary for basic needs. The exact limit is an [open decision](#open-decisions).
 
 ## Database
 
@@ -91,11 +120,11 @@ Proposed tables, with relationships:
 
 - `users` (role: player or admin)
 - `sessions` → users
-- `games` → users
+- `games` → users (includes unallocated, savings and the savings goal)
 - `monthly_records` → games
 - `transactions` → games, monthly_records
-- `loans` → games
-- `investments` → games
+- `loans` → games (one row per loan)
+- `investments` → games (one row per investment)
 - `events`, `event_choices` → events
 - `event_history` → games, events, event_choices
 
@@ -150,7 +179,8 @@ Ask the user which member they are if it is unclear. Stay inside that member's a
 ### Member 2 - Accounts, salary, budgeting and pet shop
 - Registration, login, logout and sessions, including the login rate limit
 - Monthly salary, and income and expense tracking
-- Budgeting: Needs, Wants, Savings, Investments
+- Start of month: salary into unallocated and loan repayment out of it (using Member 3's repayment rule), once per month on the server
+- Budgeting: split all unallocated money between Needs, Wants, Savings and Investments; the player cannot continue until unallocated is 0
 - Pet shop: food and soap (needs), toys and accessories (wants)
 
 ### Member 3 - Finance and pet core
@@ -166,6 +196,8 @@ Ask the user which member they are if it is unclear. Stay inside that member's a
 - 20 life events (pet emergencies, player expenses, temptations and bonuses), each with three choices
 - Random event selection, without repeats in one game
 - The consequences of each choice, with a short financial lesson
+- Every event, including those admins create or edit, has at least one choice that costs no money and is always available, with a fair consequence the player can recover from. Loans are only an extra option
+- Bonus money from events goes into unallocated
 - Events API
 - Admin event management (create, read, update, delete)
 
@@ -183,10 +215,10 @@ Ask the user which member they are if it is unclear. Stay inside that member's a
 
 ### Shared boundaries
 - **Database:** Member 1 owns the schema, migrations and seed script. Each member writes the queries for their own module.
-- **Game state:** Member 1 owns the game state and the update function. Other modules return effects and never edit another module's values.
+- **Game state:** Member 1 owns the game state and the update function. Other modules return a list of [effects](#effects) and never edit another module's values.
 - **Pet:** Member 3 decides which state applies; Member 5 draws and animates it.
 - **Money:** Member 2 handles salary and spending; Member 3 handles savings, investments and debt.
-- **Events:** Member 4 writes the event data and returns each choice's effects; Member 1's seed script loads the events into the database.
+- **Events:** Member 4 writes the event data and returns each choice's list of [effects](#effects); Member 1's seed script loads the events into the database.
 - **Screens:** Members 2-4 build their own screens using Member 5's components.
 
 ## Tech stack
@@ -233,12 +265,12 @@ SSE3308 group project, 100 marks. Full rubric: [docs/rubric.png](docs/rubric.png
 
 ## Open decisions
 
-Do not choose these silently. If a task depends on one, ask the user, then record the answer.
+Do not choose these silently. If a task depends on one, check [docs/changes.md](docs/changes.md) for an answer first. If there is none, ask the user, then record the answer there.
 
 - [ ] Visual theme, art style and the tiger's look, name and personality
 - [ ] Target age group
 - [ ] Language: English, Malay or both
-- [ ] Balance values: income, prices, stat changes, borrowing cost
+- [ ] Balance values: income, prices, stat changes, borrowing cost, loan limit (the most that total monthly repayments can take from the salary)
 - [ ] Game length in months (12 suggested)
 - [ ] Investment options, returns and risks
 - [ ] How the final player evaluation is scored
@@ -248,44 +280,30 @@ Do not choose these silently. If a task depends on one, ask the user, then recor
 ## Instructions for Claude Code
 
 ### Avoid guessing
-- Read this file and the relevant existing code before making changes.
+- Read this file, `docs/changes.md` and the relevant existing code before making changes.
 - Do not invent features, requirements, financial facts or team decisions. If something is missing, ask.
 - Describe a feature as existing only after checking the code.
 - Do not mark a requirement as done unless you have checked it in the code.
 - Temporary values are fine when needed to proceed. Mark them `TODO: placeholder` and tell the user.
-- If a request conflicts with this file, point it out and ask which one is right.
+- If a request conflicts with this file or `docs/changes.md`, point it out and ask which one is right.
 
 ### Check against the rubric
 Before finishing any feature, check it against the [Assessment rubric](#assessment-rubric) and tell the user what is still missing for the Excellent level.
 
-### Keep this file updated
-When the user makes or approves a **prominent change**, update this file as part of the same task.
+### Record changes in docs/changes.md
+This file is the final guide. Do not edit it unless Member 1 asks. Record every change in [docs/changes.md](docs/changes.md), which is loaded below:
 
-**Prominent changes:** core idea or game rules, scope, theme, tech stack, folder structure, database structure, commands, or any resolved open decision.
+@docs/changes.md
 
-**Not prominent:** bug fixes, small styling changes, refactors, wording tweaks.
+- Each pull request adds one line for its own work, in the same branch, whatever its size. Small fixes in one pull request share that line.
+- If a change alters a rule in this file or settles an open decision, write the full new rule in the entry and name the section it replaces. Where the two files differ, the newest entry in `docs/changes.md` wins.
+- Never record your own suggestion as a decision until the user approves it. Put long details in other `docs/` files and link to them.
+- Tell the user what you recorded, so they can share it with the team.
 
-When updating:
-1. Edit the relevant section so it states the current truth. Do not leave old and new versions side by side.
-2. Remove any open decision that is now settled.
-3. Add one line to the change log.
-4. Tell the user what changed here, so they can share it with the team.
-
-Never record your own suggestion as a decision until the user approves it. Keep this file short; put long details in `docs/` and link to them.
+**Member 1's check:** when working with Member 1, at the start of a session and before merging a pull request, fetch and compare teammates' branches and new commits on `main` with `docs/changes.md`. Add any missing line, and tell Member 1 what was missing. Log unmerged work as `(draft, not merged)` and remove that note once it is merged. Proposals in a draft are not decisions.
 
 ### Teamwork
-- Pull the latest changes before starting, so this file is current.
+- Pull the latest changes before starting, so this file and `docs/changes.md` are current.
 - Never commit or push directly to `main`. Create a branch named `feature/<short-name>` and open a pull request.
 - A teammate must review a pull request before it is merged.
-- If this file has a merge conflict, show both versions to the user. Do not pick one yourself.
-
-## Change log
-
-Newest first. Format: `YYYY-MM-DD - change - who`
-
-- 2026-12-22 - Hosting: one Render free web service; Turso in production and a local SQLite file in development, both through Drizzle + @libsql/client; sessions stored in the database; login rate limit of 5 failures per 15 minutes per account and IP, with a generic error and trust proxy - Damia
-- 2026-12-22 - Backend moved from Cloudflare Workers + D1 to Node.js + Express with a local SQLite file; bcrypt (cost 10 or higher, async, 72-byte limit), login rate limiting, no logging of passwords or hashes, required auth tests - Damia
-- 2026-12-22 - Targeted the SSE3308 rubric: stack is now React + Express on Cloudflare Workers + D1 with Drizzle (replaces Firebase); server-authoritative logic; login required with player and admin roles; security, database, experience and rubric sections; admin event CRUD; role duties expanded - Damia
-- 2026-12-22 - Named the game Pawket; the pet is a tiger - Dania
-- 2026-12-22 - Added team roles; rounds are now monthly; added investments, 20 events with three choices, final report and pull request rules - Dania
-- 2026-12-22 - Initial game concept and version 1 scope - Dania
+- If this file or `docs/changes.md` has a merge conflict, show both versions to the user. Do not pick one yourself.
