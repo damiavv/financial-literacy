@@ -18,7 +18,7 @@ Each month the pet gets hungrier, dirtier and less happy. The player spends Need
 
 | Stat | At the start of the game | Drop each month | The drop stops at |
 |---|---|---|---|
-| Hunger (100 = full) | 60 | −30 | 15 |
+| Hunger (100 = full; players see it as "Fullness") | 60 | −30 | 15 |
 | Cleanliness | 60 | −25 | 15 |
 | Happiness | 60 | −20 | 0 |
 | Health | 90 | No monthly drop; see section 3 | n/a |
