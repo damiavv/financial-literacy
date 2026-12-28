@@ -25,10 +25,16 @@ Game state fields, the effect format, record actions, the all-or-none update fun
 
 | Setting | Value |
 |---|---|
-| Target | 2 × the monthly salary, set when the game starts and stored on the game |
+| Who sets it | The player. It is optional: they are asked when the game starts and can choose "Skip for now" |
+| Allowed range | 1 × to 3 × the monthly salary (`TODO: placeholder`, test in play) |
+| Setting it later | At the budget step, the player can set or change the goal until it is reached |
 | What counts | The `savings` balance only. Investments and Needs/Wants money do not count |
 | Reward | Happiness +20, once only, with the reason "Savings goal reached!" The month it was reached is shown on the final report |
 
+- The target must also be higher than the current savings, so the goal is never reached the moment it is set. The server checks both rules and explains any refusal.
+- Skipping the goal has no penalty; the player only misses the reward. Savings still work as the emergency fund.
+- While the player chooses, show roughly how much they would need to save each month to reach the target.
+- Why a range: without a minimum, a RM1 goal would earn the full reward. Without a maximum, a player could set a goal they cannot reach.
 - The reward is never money. A money reward would make saving everything the best strategy (design rule 1).
 - As `CLAUDE.md` already says, the goal stays reached even if savings drop later.
 
@@ -91,7 +97,8 @@ Plain server functions: no database or HTTP inside. Each one reads the state and
 | buyInvestment(state, option, amount) | "buy investment" record action | Member 2 (budget step) |
 | sellInvestment(state, investmentId) | "sell investment" record action, or a refusal with a reason | Finance API |
 | updateInvestments(state, random) | "update investment value" record actions | Member 1 (end of month) |
-| getGoalProgress(state) | saved, target, percent, reached | Member 5, pet home screen |
+| validateGoal(state, target) | allowed yes/no, plus the reason if not | Finance API, Member 1 (new game) |
+| getGoalProgress(state) | saved, target, percent, reached; or "no goal set" | Member 5, pet home screen |
 | getMonthlySnapshot(state) | see section 8 | Member 1 (end of month) |
 
 ## 7. Finance API
@@ -101,6 +108,7 @@ Every route checks that the logged-in player owns the game, validates the input 
 | Method and path | What it does |
 |---|---|
 | `GET /api/games/:gameId/finance` | Savings, goal progress, active loans, active and sold holdings (with whether each can be sold), totals, investment options |
+| `PUT /api/games/:gameId/finance/goal` | Sets or changes the savings goal. Refused if it is out of range, not above current savings, already reached, or (after the start of the game) not the budget step |
 | `POST /api/games/:gameId/investments/:investmentId/sell` | Sells one holding. Refused if it is locked, already sold, or not in this game, or if it is not the budget step |
 | `GET /api/games/:gameId/finance/history` | Monthly snapshots, for the charts and the final report |
 
@@ -110,16 +118,16 @@ Buying an investment is part of Member 2's budget submission, so Member 2's budg
 
 Taken at the end of each month, after the life event and the investment updates:
 
-month, salary received, repayment paid, spent on Needs, spent on Wants, added to Savings, invested, savings balance, investments value, debt owed, net worth (savings + investments value − debt owed), goal percent, goal reached, and the pet stats.
+month, salary received, repayment paid, spent on Needs, spent on Wants, added to Savings, invested, savings balance, investments value, debt owed, net worth (savings + investments value − debt owed), goal percent (empty if no goal is set), goal reached, and the pet stats.
 
 Member 1 decides where it is stored (`monthly_records` or calculated from `transactions`).
 
 ## 9. What others need to do
 
-- **Member 1:** store the goal target on `games`. Make sure `monthly_records` can hold the snapshot. Run `updateInvestments` at the end of each month.
+- **Member 1:** store the goal target on `games` and allow it to be empty. Do not run "reach goal" when no goal is set. Make sure `monthly_records` can hold the snapshot. Run `updateInvestments` at the end of each month.
 - **Member 2:** add the investment option to the budget request. Call `repayLoans` at the start of each month. Keep basic needs at or below 70% of the salary.
 - **Member 4:** offer a loan only as an extra choice, check `canTakeLoan`, and show the reason when it is unavailable.
-- **Member 5:** use section 8 for the charts and the report. Tell Member 3 if you need another figure.
+- **Member 5:** use section 8 for the charts and the report. Include a "no goal set" version of the goal display. Tell Member 3 if you need another figure.
 
 ## 10. Still open (not Member 3's to decide alone)
 
