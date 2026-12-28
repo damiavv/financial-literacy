@@ -1,13 +1,14 @@
 # CLAUDE.md
 
-Shared source of truth for this project. Every teammate's Claude Code reads this file at the start of a session. If code, chat or assumptions conflict with it, stop and ask.
+Shared source of truth for this project. Every teammate's Claude Code reads this file at the start of a session. Later changes are recorded in [docs/changes.md](docs/changes.md), and its newest entry wins over this file. If code, chat or assumptions conflict with these two files, stop and ask.
 
 ## Project
 
-- **Name:** Pawket (paw + pocket)
+- **Name:** Pawket (paw + pocket), for both the game title and the website
 - **Pet:** a tiger, in an original design
 - **What it is:** a web-based virtual pet simulation game that teaches budgeting, saving and financial decision-making.
 - **Pitch:** your pet's wellbeing depends on how well you budget, save and handle surprise expenses.
+- **Course:** SSE3308 group project. We aim for the "Excellent" level (85% or more) on every criterion. See [Assessment rubric](#assessment-rubric).
 - **Inspiration:** the virtual pet game Pou, for the pet-care genre only. Our pet, art, names, sounds and UI must be original. Never copy Pou's character or assets.
 
 ## Core idea
@@ -37,13 +38,13 @@ The pet reflects the player's **whole financial health**, not only how much they
 
 One round is one in-game month:
 
-1. **Salary:** player receives a monthly salary, and any loan repayment is due.
-2. **Budget:** player splits the money between Needs, Wants, Savings and, optionally, Investments.
+1. **Salary:** the monthly salary is added to the unallocated balance, then any loan repayment is taken out of it. The server does both once per month, in one transaction, so refreshing the page cannot repeat them.
+2. **Budget:** player splits everything left in unallocated between Needs, Wants, Savings and, optionally, Investments. Money for Investments goes into Savings first, then buys the holding in the same transaction. Unallocated must be 0 before the player can continue.
 3. **Care:** player buys food, soap and other items for the pet.
-4. **Life event:** one random event appears with three choices.
+4. **Life event:** one random event appears with three choices. Bonus money goes into unallocated and is budgeted the next month.
 5. **Result:** pet stats and money update; show what changed, why, and a short tip.
 
-After the final month, show the game-over screen, then the financial report and player evaluation.
+After the final month, show the game-over screen, then the financial report and player evaluation. The report counts any money still unallocated.
 
 ### Example event
 
@@ -53,26 +54,113 @@ The pet falls sick and the vet costs RM80.
 - **Not enough savings:** borrow and repay extra over later months, or wait and recover slowly.
 - **Lesson:** an emergency fund makes surprises easier to handle.
 
+## Experience
+
+- The tiger is animated in every state (healthy, hungry, dirty, sick, happy) and reacts to the player's actions.
+- Every choice gets immediate visual feedback: stat bars move, money changes are shown (for example "-RM80 savings"), and the reason is shown with them.
+- Clear transitions between the phases of a month.
+- Responsive layout for phone, tablet and desktop, with consistent navigation.
+- Accessibility basics: keyboard use, readable contrast, alt text, and information never shown by colour alone.
+
+## Architecture
+
+- **The server is the authority.** The API calculates and validates salary, budgets, purchases, loans, investments, events and pet stats. The frontend only displays results and sends player choices. It never calculates money or stats itself.
+- One Express server serves both the React build and the `/api` REST endpoints, as a single Render web service on one domain.
+- Game rules live in plain server functions, separate from route handlers, so they can be tested.
+
 ## Game state
 
-Shared by every module. Do not rename or restructure it without telling the whole team.
+Stored in the database and owned by the server. Do not rename or restructure it without telling the whole team.
 
 - **Pet stats (0-100):** hunger (100 = full), cleanliness, happiness, health
-- **Money:** needs balance, wants balance, savings, investments, debt
-- **Progress:** current month, savings goal, event history, monthly history (for charts and the report)
+- **Money:** unallocated balance, needs balance, wants balance, savings, investments, debt
+  - **Unallocated:** money received but not yet budgeted (salary and event bonuses).
+  - **Unallocated, Needs, Wants and Savings:** one number each, never below 0. Any change that would cause this is rejected, and the player is told why.
+  - **Investments:** a list. Each has an id, option, amount invested, current value, month started, status (active/sold), month sold and sale value.
+  - **Debt:** a list of loans. Each has an id, amount borrowed, amount owed, monthly repayment, month taken, reason and status (active/paid).
+- **Progress:** current month, savings goal (target amount, reached yes/no, month reached), event history, monthly history (for charts and the report)
 
-Modules return their effects (for example: savings -80, health +30). One shared update function applies them, so no module edits another module's values directly.
+**Money format:** store every amount as whole sen (RM80 = 8000) to avoid rounding errors, and display it as RM.
+
+**Totals:** calculate total investments and total debt from the active records. Never store them separately.
+
+### Effects
+
+Modules return a list of effects and never edit another module's values directly. There are two kinds:
+
+- **Number change:** target, change, reason. Example: `savings`, `-8000`, "Paid the vet from savings".
+- **Record action:** action, details, reason. It changes both the record and the money, so never add a separate number change for the same money.
+
+| Record action | What it does |
+|---|---|
+| Take loan | Adds the loan and puts the borrowed amount into Needs |
+| Repay loan | Monthly repayment: taken from unallocated before budgeting, and reduces the amount owed |
+| Buy investment | Deducts from Savings and creates the holding |
+| Sell investment | Marks the holding as sold and puts its current value into Savings |
+| Update investment value | Changes a holding's current value. Server only, once per month for each active holding; clients cannot send it |
+| Reach goal | Records the month and gives the reward, once only. Triggered automatically by the update function |
+
+One shared server-side update function validates the whole list, then applies all of it or none of it in one database transaction. It keeps pet stats between 0 and 100. After every update it checks the savings goal, and triggers "reach goal" when savings meet the target. The goal stays reached even if savings later drop.
+
+### Preventing stuck players
+
+- Every life event has at least one choice that costs no money and is always available. It still has a fair consequence, such as slower recovery or lower happiness, and the player must be able to recover from it. Loans are only an extra option.
+- Loans are limited so that total monthly repayments always leave enough salary for basic needs. The exact limit is an [open decision](#open-decisions).
+
+## Database
+
+Accessed only through Drizzle ORM (`drizzle-orm/libsql` with `@libsql/client`). Migrations use Drizzle Kit with the `turso` dialect.
+
+- **Development:** a local SQLite file.
+- **Production:** Turso, an online database that works like SQLite.
+- Environment variables choose which database to use. The code is the same for both.
+- Only Member 1 changes the schema. Others ask Member 1 for changes.
+
+Proposed tables, with relationships:
+
+- `users` (role: player or admin)
+- `sessions` → users
+- `games` → users (includes unallocated, savings and the savings goal)
+- `monthly_records` → games
+- `transactions` → games, monthly_records
+- `loans` → games (one row per loan)
+- `investments` → games (one row per investment)
+- `events`, `event_choices` → events
+- `event_history` → games, events, event_choices
+
+Full CRUD: admins on events and choices; players create, read and delete their own games and update them by playing; users register and manage their own account. Member 1 keeps the schema file, the seed script and the database diagram. Put the full schema notes and the diagram in `docs/`.
+
+## Security
+
+- Registration and login are required. There is no guest play.
+- Roles: player and admin. Players can access only their own games; the server checks ownership on every request.
+- Passwords are hashed with bcrypt, cost factor 10 or higher. Never lower the cost to save CPU time. Test login speed on Render and report the result. If it is slow, do not lower the cost.
+- Hash and compare passwords asynchronously, so a login never blocks the server.
+- Passwords are limited to 72 bytes (UTF-8 bytes, not characters), because bcrypt ignores anything longer. Reject longer passwords on both client and server.
+- **Login rate limit (Member 2):** at most 5 failed attempts per 15 minutes for each combination of account and IP address. A successful login resets the count.
+- Failed logins always show the same generic message, so the response never reveals whether an account exists.
+- Behind Render's proxy, set Express `trust proxy` to the number of proxy hops (commonly 1 on Render), never `true`. After deploying, check that `req.ip` shows the real client IP.
+- Never log, return or send passwords or hashes, including in error messages and API responses.
+- Validate input on both client and server. The server's validation is the one that counts.
+- Use Drizzle's parameterised queries. Never build SQL from user input. Any raw SQL must use bound parameters.
+- Prevent XSS: let React escape output, never render untrusted HTML, and treat admin-written event text as untrusted.
+- Sessions are stored in the database, so they survive Render restarts. They use an httpOnly, Secure, SameSite cookie, with a session timeout and a logout that ends the session on the server.
+- Secrets, including the Turso auth token, live only in `.env` locally and in Render's environment settings. Never commit them.
+- Required tests: registration, login with the correct password, login with a wrong password, and the rate limit.
 
 ## Version 1 scope
 
 **Build:**
-- One tiger pet with visible states: healthy, hungry, dirty, sick, happy
+- Registration, login, logout and session timeout, with player and admin roles
+- One animated tiger pet with visible states: healthy, hungry, dirty, sick, happy
 - Main menu, instructions, pet home screen and game-over screen
 - Monthly salary, budget screen, and income and expense tracking
 - Pet care and a small item shop
 - Savings with one goal, simple investment options, loans and repayment
 - 20 life events, each with three choices, consequences and a short lesson
+- Admin screen to create, read, update and delete life events
 - Dashboard, progress charts, final financial report and player evaluation
+- README, architecture diagram, database diagram and demo plan
 
 **Do not build yet:** mini-games, savings interest, pet evolution, multiple pets, leaderboards, multiplayer, real-money features, AI chat.
 
@@ -80,112 +168,142 @@ Modules return their effects (for example: savings -80, health +30). One shared 
 
 Ask the user which member they are if it is unclear. Stay inside that member's area. If a task needs changes in someone else's area, say so before editing.
 
-### Member 1 - Project leader, pet core and integration
+### Member 1 (Damia) - Project leader, database, server core and integration
 - Coordinate the project and monitor progress
-- Design the game flow and navigation
-- Own the shared game state and the update function
-- Build pet stat rules and pet states (hungry, dirty, sick, happy)
-- Build the main menu, instructions, pet home screen and game-over screen
-- Integrate all modules and test the complete game
+- Database design: tables, relationships, the Drizzle schema file and the seed script
+- Express setup
+- Own the shared game state and the server-side update function
+- Game save and load API
+- Integrate all modules, run integration tests and test the complete game
 
-### Member 2 - Salary, budgeting and pet care spending
+### Member 2 - Accounts, salary, budgeting and pet shop
+- Registration, login, logout and sessions, including the login rate limit
 - Monthly salary, and income and expense tracking
-- Budget screen: Needs, Wants, Savings, Investments
+- Start of month: salary into unallocated and loan repayment out of it (using Member 3's repayment rule), once per month on the server
+- Budgeting: split all unallocated money between Needs, Wants, Savings and Investments; the player cannot continue until unallocated is 0
 - Pet shop: food and soap (needs), toys and accessories (wants)
-- Calculate remaining cash after expenses
 
-### Member 3 - Savings, investments and debt
+### Member 3 - Finance and pet core
 - Savings, emergency fund and savings goal
 - Simple investment options with different risk levels
 - Loans, repayments and outstanding debt
-- Calculate financial progress and provide the figures for the dashboard and report
+- Finance API
+- Financial progress calculations, providing the figures for the dashboard and report
+- Pet stat rules and pet states (healthy, hungry, dirty, sick, happy)
+- Pet home screen
 
-### Member 4 - Life events and decisions
-- Write 20 life events: pet emergencies, player expenses, temptations and bonuses
-- Give each event three choices, with effects on money and pet stats
+### Member 4 - Life events, decisions and admin
+- 20 life events (pet emergencies, player expenses, temptations and bonuses), each with three choices
 - Random event selection, without repeats in one game
-- A short financial lesson and feedback for every choice
+- The consequences of each choice, with a short financial lesson
+- Every event, including those admins create or edit, has at least one choice that costs no money and is always available, with a fair consequence the player can recover from. Loans are only an extra option
+- Bonus money from events goes into unallocated
+- Events API
+- Admin event management (create, read, update, delete)
 
-### Member 5 - UI/UX, pet art and financial report
-- Visual theme, icons, buttons and shared UI components
-- Original tiger artwork for every pet state; must not resemble an existing tiger character, mascot or bank logo
-- Dashboard and financial summary layouts
-- Financial progress charts
+### Member 5 - UI/UX, art and presentation screens
+- UI theme and shared components
+- Original tiger artwork and animations for every pet state; must not resemble an existing tiger character, mascot or bank logo
+- Responsive design and accessibility
+- Main menu, instructions and game-over screen
+- Dashboard and financial progress charts
 - Final financial report and player evaluation screen
 
+### Rules for every member
+- Only Member 1 changes the database schema. Others request changes through Member 1.
+- Each member writes the queries, validation, error handling, tests and documentation for their own module.
+
 ### Shared boundaries
-- **Pet:** Member 1 decides which state applies; Member 5 draws it.
+- **Database:** Member 1 owns the schema, migrations and seed script. Each member writes the queries for their own module.
+- **Game state:** Member 1 owns the game state and the update function. Other modules return a list of [effects](#effects) and never edit another module's values.
+- **Pet:** Member 3 decides which state applies; Member 5 draws and animates it.
 - **Money:** Member 2 handles salary and spending; Member 3 handles savings, investments and debt.
-- **Events:** Member 4 returns the effects; the shared update function applies them.
-- **Screens:** Members 1-4 build their own screens using Member 5's components.
+- **Events:** Member 4 writes the event data and returns each choice's list of [effects](#effects); Member 1's seed script loads the events into the database.
+- **Screens:** Members 2-4 build their own screens using Member 5's components.
 
-## Tech stack (proposed, not confirmed)
+## Tech stack
 
-| Part | Proposed tool |
+| Part | Tool |
 |---|---|
 | Frontend | React + Tailwind CSS |
-| Login and saved progress | Firebase Auth + Firestore |
+| Backend | Node.js + Express REST API |
+| Database | Drizzle ORM + `@libsql/client`: a local SQLite file for development, Turso in production |
+| Auth | bcrypt (cost 10 or higher), sessions stored in the database |
 | Charts | Recharts |
-| Hosting | Vercel or Firebase Hosting |
+| Hosting | Render free web service, serving the React frontend and Express API together |
 
-Confirm the stack with the team before scaffolding. Then update this section and add the real install, run, test and build commands here.
+### Hosting notes (Render free plan)
+- Local files are lost on every restart, redeploy and spin-down. Never store data, sessions or uploads on the server's disk. Everything persistent goes in Turso.
+- The service spins down after 15 minutes without traffic and can take up to a minute to wake. Open the site before a demo to wake it.
+- Check the current Drizzle, Turso and Render docs before setup. Drizzle's newest Turso guide uses a beta driver; we use the stable `@libsql/client` route.
+
+Add the real install, run, test, build and deploy commands here after scaffolding.
 
 ## Code guidelines
 
-- Keep game rules in plain functions, separate from UI components, so they can be tested.
-- Keep events, prices and balance values in data/config files, not hard-coded in components.
-- Test the money and pet-stat rules.
-- Never commit API keys, passwords or `.env` files.
+- Keep game rules in plain server functions, separate from routes and UI components.
+- Keep prices and balance values in config files, not hard-coded in components or routes.
+- The 20 life events live in a seed data file, which the seed script loads into the database. After that, admins edit them in the database.
+- Handle errors consistently: the API returns clear error responses, and the UI shows friendly messages instead of crashing.
+- Test the money rules, pet-stat rules, login and access control.
+- Never commit API keys, passwords, tokens, `.env` files or local SQLite database files.
+
+## Assessment rubric
+
+SSE3308 group project, 100 marks. Full rubric: [docs/rubric.png](docs/rubric.png). Excellent is 85% or more.
+
+| # | Criterion | Marks | Excellent | What we must show |
+|---|---|---|---|---|
+| 1 | Immersive & Interactive Experience | 20 | 18-20 | Engaging game loop, meaningful choices, tiger animations, immediate visual feedback |
+| 2 | Frontend Development & UI/UX | 15 | 13-15 | Responsive, user-friendly layout, clear navigation, usability and accessibility |
+| 3 | Backend Development & Server-side Logic | 15 | 13-15 | Express REST API with all game logic, validation and client-server communication |
+| 4 | Database Design & Integration | 15 | 13-15 | Related tables in Turso and SQLite, Drizzle schema and migrations, full CRUD |
+| 5 | Web Application Security Methods | 15 | 13-15 | Authentication, roles, hashed passwords, input validation, SQL injection and XSS prevention, secure sessions |
+| 6 | System Functionality & Integration | 10 | 9-10 | Every major feature works end to end across frontend, backend and database |
+| 7 | Code Quality & Testing | 5 | 5 | Well-organised code, error handling, tests |
+| 8 | Documentation & Project Demonstration | 5 | 5 | README, architecture and database diagrams, a confident demo |
 
 ## Open decisions
 
-Do not choose these silently. If a task depends on one, ask the user, then record the answer.
+Do not choose these silently. If a task depends on one, check [docs/changes.md](docs/changes.md) for an answer first. If there is none, ask the user, then record the answer there.
 
 - [ ] Visual theme, art style and the tiger's look, name and personality
 - [ ] Target age group
 - [ ] Language: English, Malay or both
-- [ ] Final tech stack
-- [ ] Balance values: income, prices, stat changes, borrowing cost
+- [ ] Balance values: income, prices, stat changes, borrowing cost, loan limit (the most that total monthly repayments can take from the salary)
 - [ ] Game length in months (12 suggested)
 - [ ] Investment options, returns and risks
 - [ ] How the final player evaluation is scored
-- [ ] Is login required, or can people play as guests?
-- [ ] Name of the person in each member role
+- [ ] Who owns the Render and Turso accounts, the deployment and its secrets
+- [ ] Names of the people in roles 2-5
 
 ## Instructions for Claude Code
 
 ### Avoid guessing
-- Read this file and the relevant existing code before making changes.
+- Read this file, `docs/changes.md` and the relevant existing code before making changes.
 - Do not invent features, requirements, financial facts or team decisions. If something is missing, ask.
 - Describe a feature as existing only after checking the code.
+- Do not mark a requirement as done unless you have checked it in the code.
 - Temporary values are fine when needed to proceed. Mark them `TODO: placeholder` and tell the user.
-- If a request conflicts with this file, point it out and ask which one is right.
+- If a request conflicts with this file or `docs/changes.md`, point it out and ask which one is right.
 
-### Keep this file updated
-When the user makes or approves a **prominent change**, update this file as part of the same task.
+### Check against the rubric
+Before finishing any feature, check it against the [Assessment rubric](#assessment-rubric) and tell the user what is still missing for the Excellent level.
 
-**Prominent changes:** core idea or game rules, scope, theme, tech stack, folder structure, database structure, commands, or any resolved open decision.
+### Record changes in docs/changes.md
+This file is the final guide. Do not edit it unless Member 1 asks. Record every change in [docs/changes.md](docs/changes.md), which is loaded below:
 
-**Not prominent:** bug fixes, small styling changes, refactors, wording tweaks.
+@docs/changes.md
 
-When updating:
-1. Edit the relevant section so it states the current truth. Do not leave old and new versions side by side.
-2. Remove any open decision that is now settled.
-3. Add one line to the change log.
-4. Tell the user what changed here, so they can share it with the team.
+- Each pull request adds one line for its own work, in the same branch, whatever its size. Small fixes in one pull request share that line.
+- If a change alters a rule in this file or settles an open decision, write the full new rule in the entry and name the section it replaces. Where the two files differ, the newest entry in `docs/changes.md` wins.
+- Never record your own suggestion as a decision until the user approves it. Put long details in other `docs/` files and link to them.
+- Tell the user what you recorded, so they can share it with the team.
 
-Never record your own suggestion as a decision until the user approves it. Keep this file short; put long details in `docs/` and link to them.
+**Member 1's check:** when working with Member 1, at the start of a session and before merging a pull request, fetch and compare teammates' branches and new commits on `main` with `docs/changes.md`. Add any missing line, and tell Member 1 what was missing. Log unmerged work as `(draft, not merged)` and remove that note once it is merged. Proposals in a draft are not decisions.
 
 ### Teamwork
-- Pull the latest changes before starting, so this file is current.
+- Pull the latest changes before starting, so this file and `docs/changes.md` are current.
 - Never commit or push directly to `main`. Create a branch named `feature/<short-name>` and open a pull request.
 - A teammate must review a pull request before it is merged.
-- If this file has a merge conflict, show both versions to the user. Do not pick one yourself.
-
-## Change log
-
-Newest first. Format: `YYYY-MM-DD - change - who`
-
-- 2026-12-22 - Named the game Pawket; the pet is a tiger - Dania
-- 2026-12-22 - Added team roles; rounds are now monthly; added investments, 20 events with three choices, final report and pull request rules - Dania
-- 2026-12-22 - Initial game concept and version 1 scope - Dania
+- If this file or `docs/changes.md` has a merge conflict, show both versions to the user. Do not pick one yourself.
