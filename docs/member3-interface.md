@@ -1,129 +1,128 @@
-# Member 3 interface: savings, investments and debt
-
-**Status:** DRAFT proposal from Member 3. Nothing here is agreed yet. Please review the parts that touch your area and reply with changes.
+# Member 3: savings, investments and debt rules
 
 **Owner:** Member 3
-**Needs review from:** Member 1 (game state, update function, flow), Member 2 (budget, salary), Member 4 (events), Member 5 (dashboard, charts, report)
+**Status:** decided by Member 3; the team left these choices to Member 3. Changes go through a pull request.
+**Read with:** `CLAUDE.md` (Game state, Effects, Preventing stuck players) and `docs/changes.md`.
 
-This document is about what goes in and out of the savings, investments and debt rules. It does not choose a tech stack or any balance values. All numbers are `TODO: placeholder` until the team decides them.
+This file covers the finance rules: savings, the savings goal, loans, investments, the finance API and the monthly figures. The pet stat rules and the pet home screen are also Member 3's, but they will get their own document.
+
+All amounts are whole sen (RM80 = 8000). Every number below goes in one finance config file on the server. Components and routes never hard-code them.
 
 ---
 
-## 1. What Member 3 owns
+## 1. Already decided by Member 1 (not repeated here)
 
-- Savings, the emergency fund and the one savings goal
-- Simple investment options with different risk levels
-- Loans, repayments and outstanding debt
-- Financial progress figures for the dashboard and the final report
+Game state fields, the effect format, record actions, the all-or-none update function, the monthly order, unallocated money, Member 2 taking the repayment at the start of the month, and the no-cost choice in every event. See `CLAUDE.md`.
 
-Every rule is a plain function. It reads the game state and **returns effects**. It never changes the state itself. Member 1's shared update function applies the effects (as CLAUDE.md requires).
+## 2. Savings and emergency fund
 
-## 2. Proposed game state fields (Member 1 decides)
-
-CLAUDE.md lists `savings`, `investments`, `debt` and `savings goal`. To make loans and investments work, Member 3 proposes adding detail under those names. **This is a change to the shared game state, so the whole team needs to agree to it.**
-
-| Field | CLAUDE.md today | Proposal | Why |
-|---|---|---|---|
-| savings | one number | keep one number (RM) | Simple. Never goes below 0. |
-| investments | one number | a list of holdings: option, amount put in, current value, month started | Each risk level behaves differently, and the report needs gain or loss per holding. The total is calculated from the list. |
-| debt | one number | a list of loans: amount borrowed, amount still owed, monthly repayment, month taken, reason | Shows how much is repaid each month and why the loan was taken (design rule 3). Total debt is calculated from the list. |
-| savings goal | not specified | target amount, whether it has been reached, month it was reached | So the reward is given only once, and the report can show when it happened. |
-
-## 3. Proposed effect format (Member 1 decides)
-
-Each effect has:
-
-- **target**: which value changes, for example `savings` or `health`
-- **change**: the amount, for example `-80`
-- **reason**: a short line the player sees, for example "Paid the vet from savings"
-
-The reason is how the result screen shows *why* something changed (design rule 3). If Member 1 picks a different format, Member 3 will follow it.
-
-## 4. Functions Member 3 will provide
-
-Names are working titles. Every function is pure: same input, same output, no side effects.
-
-### Savings and emergency fund
-| Function | Input | Output | Used by |
-|---|---|---|---|
-| canAffordFromSavings | state, amount | yes/no | Member 4 (event choices) |
-| payFromSavings | state, amount, reason | effects (savings down) | Member 4 |
-| addToSavings | state, amount | effects (savings up) | Member 2 (budget step) |
-
-### Loans and debt
-| Function | Input | Output | Used by |
-|---|---|---|---|
-| takeLoan | state, amount, reason | effects (a new loan, money to cover the cost), or a refusal with a reason | Member 4 |
-| getMonthlyRepaymentDue | state | RM amount | Member 2 (salary step), Member 5 (dashboard) |
-| applyMonthlyRepayment | state | effects (debt down, money out) | Member 1 or 2: see question Q2 |
-| getTotalDebt | state | RM amount | Members 1, 5 |
-
-### Savings goal
-| Function | Input | Output | Used by |
-|---|---|---|---|
-| getGoalProgress | state | amount saved, target, percent, reached yes/no | Member 5 |
-| checkGoalReached | state | effects (the reward, once only) or nothing | Member 1 (end of month) |
-
-### Investments
-| Function | Input | Output | Used by |
-|---|---|---|---|
-| getInvestmentOptions | none (reads config) | list of options with risk level and description | Member 2 (budget screen), Member 5 |
-| invest | state, option, amount | effects (a new holding) | Member 2 (budget step) |
-| resolveMonthlyInvestments | state, random source | effects (each holding goes up or down, with reasons) | Member 1 (end of month) |
-
-The random source is passed in so tests can fix the outcome.
-
-### Financial progress
-| Function | Input | Output | Used by |
-|---|---|---|---|
-| getFinancialSnapshot | state | month, savings, investments total, debt total, net worth, goal progress | Member 1 (monthly history), Member 5 (charts, report) |
-
-Net worth = savings + investment value − debt. Proposed; Member 5 and the team may want other figures.
-
-## 5. Proposed monthly order (Member 1 owns the flow)
-
-1. Salary arrives (Member 2), and the loan repayment is taken (Member 3's rule; who calls it is Q2)
-2. Budget: money goes to Needs, Wants, Savings and Investments (Member 2 calls `addToSavings` and `invest`)
-3. Care and shop (Member 2)
-4. Life event; may use `canAffordFromSavings`, `payFromSavings` or `takeLoan` (Member 4)
-5. Investments resolve (`resolveMonthlyInvestments`)
-6. Goal check (`checkGoalReached`)
-7. Snapshot saved to the monthly history (`getFinancialSnapshot`)
-8. Result screen shows all effects with their reasons
-
-## 6. Rules Member 3 will follow
-
-- Savings never go below RM0. A cost that savings can't cover is paid by a loan or a different event choice.
+- **One pot.** The emergency fund and the savings goal both use the one `savings` balance. There is no separate emergency pot.
+  - Why: the game state already has one savings number. One pot also teaches the real trade-off: spending savings on an emergency slows progress towards the goal.
 - Savings earn no interest (not in v1 scope).
-- Debt must never trap the player (design rule 2): see Q4.
-- No values are hard-coded in components. Rates, limits, investment options and the goal amount live in one finance config file, marked `TODO: placeholder` until decided.
+- An event cost can be paid from savings only if savings covers the whole cost. Savings never go below 0.
 
-### Config values needed (all undecided)
-- Savings goal amount and reward
-- Loan cost (how much extra is repaid), repayment length, maximum loan, maximum number of loans
-- Investment options: names, risk levels, range of monthly gain or loss, lock period (if any)
+## 3. Savings goal
 
-## 7. Questions for the team
+| Setting | Value |
+|---|---|
+| Target | 2 × the monthly salary, set when the game starts and stored on the game |
+| What counts | The `savings` balance only. Investments and Needs/Wants money do not count |
+| Reward | Happiness +20, once only, with the reason "Savings goal reached!" The month it was reached is shown on the final report |
 
-**Member 1**
-- Q1. Do you accept the effect format in section 3, and the state fields in section 2?
-- Q3. Does the monthly order in section 5 match your game flow?
+- The reward is never money. A money reward would make saving everything the best strategy (design rule 1).
+- As `CLAUDE.md` already says, the goal stays reached even if savings drop later.
 
-**Member 1 and Member 2**
-- Q2. Who calls `applyMonthlyRepayment` at the salary step? Member 3 owns the rule; salary is Member 2's step.
+## 4. Loans
 
-**Member 2**
-- Q5. Should the budget screen call `addToSavings` and `invest`, or return the split and let Member 3 turn it into effects?
+| Setting | Value |
+|---|---|
+| How to take one | Only through an event choice that offers a loan (Member 4). There is no "borrow" button on the finance screen |
+| Where the money goes | Into Needs, to pay the event cost (the "take loan" record action) |
+| Cost | A flat fee of 10% of the amount borrowed, added when the loan is taken. Amount owed = borrowed + fee |
+| Repayment | 3 equal monthly parts, taken from unallocated at the start of each month (Member 2 calls the rule). Any rounding remainder goes in the last part |
+| Loan limit | All active loans' monthly repayments together may be at most 30% of the monthly salary |
+| Early repayment | Not in v1 |
 
-**Member 4**
-- Q6. Do the savings and loan functions in section 4 cover what your events need? Should an event offer "borrow" only when savings can't cover the cost?
+- If a new loan would break the limit, the loan choice is unavailable and the event screen says why. The no-cost choice is always available, so the player is never stuck.
+- Repayments are always affordable: salary goes into unallocated before the repayment is taken, and repayments are at most 30% of salary.
+- **Member 2 must check:** basic needs for a month must cost no more than 70% of the salary, or the loan limit does not protect them.
 
-**Member 5**
-- Q7. Is the snapshot in section 4 enough for the charts and the report? Which figures do you need for the player evaluation?
+**Example (salary RM1,000 is only an example; salary is still undecided):**
+The vet costs RM80, and the player borrows RM80. The fee is RM8, so RM88 is owed, repaid as RM29.33 + RM29.33 + RM29.34. The limit is RM300 a month, so with no other loans the player could borrow up to RM818.18.
 
-**Whole team (open decisions in CLAUDE.md)**
-- Q4. If the player can't afford a repayment, what happens? Options: the repayment is pushed to next month, or it's taken from savings. Either way, the pet must not be stuck forever.
-- Q8. Are the emergency fund and the savings goal the same pot or two separate pots?
-- Q9. What is the reward for reaching the savings goal?
-- Q10. Investment options, returns, risks, and whether money is locked for a period.
-- Q11. Borrowing cost and loan limits.
+## 5. Investments
+
+Three options. Each month, every active holding gets one random outcome from its own table.
+
+| Option | Risk | Monthly outcomes (chance → change) | Average per month |
+|---|---|---|---|
+| Steady Fund | Low | 80% → +0.5%, 20% → 0% | +0.4% |
+| Balanced Fund | Medium | 25% → −3%, 50% → +1%, 25% → +5% | +1.0% |
+| Growth Fund | High | 30% → −10%, 35% → +2%, 35% → +12% | +1.9% |
+
+These are made-up game values, simplified so a short game shows the difference between risk levels. They are not real market figures, and the game must never present them as such.
+
+| Rule | Value |
+|---|---|
+| Minimum investment | RM10 per purchase |
+| Buying | At the budget step only. The money goes into Savings first, then buys the holding (as in `CLAUDE.md`) |
+| Value updates | End of every month, including the month of purchase, after the life event. Server only |
+| Lock period | A holding can be sold after it has had 3 monthly updates (bought in month 1 → sellable from month 4) |
+| Selling | At the budget step only, on the finance screen. The whole holding is sold; its current value goes into Savings |
+| Game end | Active holdings count at their current value in the final report |
+
+- The value is stored as whole sen, rounded to the nearest sen after each update. Changes are kept in basis points in the config (+0.5% = 50) to avoid decimals.
+- Each update's effect reason names the fund and the outcome, for example "Growth Fund had a bad month: −10%". This meets design rule 3.
+- The random source is passed into the rule, so tests can fix the outcome.
+- Why a lock: it shows the difference between savings (always available for emergencies) and investments (money you can afford to lock away). Without it, investing would beat saving in every case.
+
+## 6. Rule functions
+
+Plain server functions: no database or HTTP inside. Each one reads the state and returns effects or a value.
+
+| Function | Returns | Called by |
+|---|---|---|
+| canAffordFromSavings(state, amount) | yes/no | Member 4 |
+| payFromSavings(state, amount, reason) | number-change effects | Member 4 |
+| canTakeLoan(state, amount) | yes/no, plus the reason if not | Member 4 |
+| takeLoan(state, amount, reason) | "take loan" record action | Member 4 |
+| getRepaymentDue(state) | sen, plus a per-loan breakdown | Member 2 (start of month), Member 5 |
+| repayLoans(state) | "repay loan" record actions | Member 2 (start of month) |
+| buyInvestment(state, option, amount) | "buy investment" record action | Member 2 (budget step) |
+| sellInvestment(state, investmentId) | "sell investment" record action, or a refusal with a reason | Finance API |
+| updateInvestments(state, random) | "update investment value" record actions | Member 1 (end of month) |
+| getGoalProgress(state) | saved, target, percent, reached | Member 5, pet home screen |
+| getMonthlySnapshot(state) | see section 8 | Member 1 (end of month) |
+
+## 7. Finance API
+
+Every route checks that the logged-in player owns the game, validates the input on the server, and returns clear errors.
+
+| Method and path | What it does |
+|---|---|
+| `GET /api/games/:gameId/finance` | Savings, goal progress, active loans, active and sold holdings (with whether each can be sold), totals, investment options |
+| `POST /api/games/:gameId/investments/:investmentId/sell` | Sells one holding. Refused if it is locked, already sold, or not in this game, or if it is not the budget step |
+| `GET /api/games/:gameId/finance/history` | Monthly snapshots, for the charts and the final report |
+
+Buying an investment is part of Member 2's budget submission, so Member 2's budget request needs the chosen option as well as the amount. Loans come only through Member 4's event choices.
+
+## 8. Monthly snapshot (for Member 5)
+
+Taken at the end of each month, after the life event and the investment updates:
+
+month, salary received, repayment paid, spent on Needs, spent on Wants, added to Savings, invested, savings balance, investments value, debt owed, net worth (savings + investments value − debt owed), goal percent, goal reached, and the pet stats.
+
+Member 1 decides where it is stored (`monthly_records` or calculated from `transactions`).
+
+## 9. What others need to do
+
+- **Member 1:** store the goal target on `games`. Make sure `monthly_records` can hold the snapshot. Run `updateInvestments` at the end of each month.
+- **Member 2:** add the investment option to the budget request. Call `repayLoans` at the start of each month. Keep basic needs at or below 70% of the salary.
+- **Member 4:** offer a loan only as an extra choice, check `canTakeLoan`, and show the reason when it is unavailable.
+- **Member 5:** use section 8 for the charts and the report. Tell Member 3 if you need another figure.
+
+## 10. Still open (not Member 3's to decide alone)
+
+- Salary amount and needs prices (Member 2, balance values)
+- Game length (12 months suggested). These rules work for any length; a holding bought in the last 3 months simply cannot be sold before the game ends.
+- How the player evaluation is scored. Member 3 will supply any figure it needs.

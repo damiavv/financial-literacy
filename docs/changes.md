@@ -9,6 +9,7 @@ Every change to Pawket, from every team member. `CLAUDE.md` is the guide; this f
 
 ## Log
 
+- 2026-12-28 - Finance rules decided by Member 3 (the team left these to Member 3). Settles the open decision "Investment options, returns and risks", and the borrowing cost and loan limit in "Balance values". Savings and the emergency fund are one pot; the savings goal is 2 × monthly salary, and its reward is happiness +20 (never money); loans come only from event choices, with a 10% flat fee, repaid in 3 equal monthly parts, and total monthly repayments capped at 30% of salary; three funds (Steady, Balanced, Growth) with fixed monthly outcome tables, locked for 3 monthly updates and sold at the budget step into Savings; finance API routes and the monthly snapshot. Full rules in `docs/member3-interface.md`; replaces the earlier draft on `feature/yun` - Member 3 (mardhatiayuni)
 - 2026-12-25 - Added `docs/member2-plan.md` (pull request #2); the file is empty, so the plan itself still needs to be added - Member 2 (Nr-Izyani29)
 - 2026-12-25 - Moved the change log from `CLAUDE.md` to this file; `CLAUDE.md` is now the final guide, and all later changes are recorded here - Damia
 - 2026-12-25 - Added the unallocated balance (salary, repayments and event bonuses pass through it, and it must be 0 to finish budgeting), and every life event now needs a no-cost choice that is always available - Damia
