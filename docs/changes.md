@@ -9,6 +9,7 @@ Every change to Pawket, from every team member. `CLAUDE.md` is the guide; this f
 
 ## Log
 
+- 2026-12-25 - Added `docs/member2-plan.md` (pull request #2); the file is empty, so the plan itself still needs to be added - Member 2 (Nr-Izyani29)
 - 2026-12-25 - Moved the change log from `CLAUDE.md` to this file; `CLAUDE.md` is now the final guide, and all later changes are recorded here - Damia
 - 2026-12-25 - Added the unallocated balance (salary, repayments and event bonuses pass through it, and it must be 0 to finish budgeting), and every life event now needs a no-cost choice that is always available - Damia
 - 2026-12-24 - Added effect rules: "update investment value" and "reach goal" actions, record actions also move the money, Needs, Wants and Savings never go below 0, and stuck-player rules for events and loan limits - Damia
