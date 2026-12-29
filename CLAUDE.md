@@ -307,7 +307,7 @@ This file is the final guide. Do not edit it unless Member 1 asks. Record every 
 
 @docs/changes.md
 
-- Each pull request adds one line for its own work, in the same branch, whatever its size. Small fixes in one pull request share that line.
+- Each pull request, and each push of decisions or docs to `main`, adds one line for its own work, whatever its size. Small fixes made together share that line.
 - If a change alters a rule in this file or settles an open decision, write the full new rule in the entry and name the section it replaces. Where the two files differ, the newest entry in `docs/changes.md` wins.
 - Never record your own suggestion as a decision until the user approves it. Put long details in other `docs/` files and link to them.
 - Tell the user what you recorded, so they can share it with the team.
@@ -316,6 +316,7 @@ This file is the final guide. Do not edit it unless Member 1 asks. Record every 
 
 ### Teamwork
 - Pull the latest changes before starting, so this file and `docs/changes.md` are current.
-- Never commit or push directly to `main`. Create a branch named `feature/<short-name>` and open a pull request.
+- **Decisions and docs:** any member can commit and push these directly to `main`. This means `CLAUDE.md` (only when Member 1 asks) and the files in `docs/`. No branch or pull request is needed.
+- **Code:** never commit or push it directly to `main`. Create a branch named `feature/<short-name>` and open a pull request. Everything outside `CLAUDE.md` and `docs/` counts as code, including config, database schema, seed data and tests. Docs that belong to a code change go in the same branch.
 - Members merge their own pull requests. No teammate review is needed.
 - If this file or `docs/changes.md` has a merge conflict, show both versions to the user. Do not pick one yourself.
