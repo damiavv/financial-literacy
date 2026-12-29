@@ -39,7 +39,7 @@ The pet reflects the player's **whole financial health**, not only how much they
 One round is one in-game month:
 
 1. **Salary:** the monthly salary is added to the unallocated balance, then any loan repayment is taken out of it. The server does both once per month, in one transaction, so refreshing the page cannot repeat them.
-2. **Budget:** player splits everything left in unallocated between Needs, Wants, Savings and, optionally, Investments. Money for Investments goes into Savings first, then buys the holding in the same transaction. Unallocated must be 0 before the player can continue.
+2. **Budget:** player splits everything left in unallocated between Needs, Wants, Savings and, optionally, Investments. Money for Investments goes into Savings first, then buys the holding in the same transaction. Unallocated must be 0 before the player can continue. Unspent Needs and Wants money carries over to the next month.
 3. **Care:** four in-game weeks. Each week the player can buy food, soap and other items, then moves to the next week. At the end of every week, hunger, cleanliness and happiness each drop a little, and normal care makes up for the drop. The health check runs right after the drop, every week; a hungry or dirty pet also loses extra happiness. Stats carry on from month to month and are never reset. After week 4 the server picks the life event.
 4. **Life event:** one random event appears with three choices. Bonus money goes into unallocated and is budgeted the next month.
 5. **Result:** pet stats and money update; show what changed, why, and a short tip. Leaving this screen starts the next month.
@@ -110,7 +110,7 @@ Modules return a list of effects and never edit another module's values directly
 | Update investment value | Changes a holding's current value. Server only, once per month for each active holding; clients cannot send it |
 | Reach goal | Records the month and gives the reward, once only. Triggered automatically by the update function |
 
-One shared server-side update function validates the whole list, then applies all of it or none of it in one database transaction. It keeps pet stats between 0 and 100. After every update it checks the savings goal, and triggers "reach goal" when savings meet the target. The goal stays reached even if savings later drop.
+One shared server-side update function validates the whole list, then applies all of it or none of it in one database transaction. It keeps pet stats between 0 and 100. It also writes the `transactions` rows, so the money and its history always match; modules never write them. After every update it checks the savings goal, and triggers "reach goal" when savings meet the target. The goal stays reached even if savings later drop.
 
 ### Preventing stuck players
 
@@ -147,14 +147,16 @@ Full CRUD: admins on events and choices; players create, read and delete their o
 - Passwords are hashed with bcrypt, cost factor 10 or higher. Never lower the cost to save CPU time. Test login speed on Render and report the result. If it is slow, do not lower the cost.
 - Hash and compare passwords asynchronously, so a login never blocks the server.
 - Passwords are limited to 72 bytes (UTF-8 bytes, not characters), because bcrypt ignores anything longer. Reject longer passwords on both client and server.
-- **Login rate limit (Member 2):** at most 5 failed attempts per 15 minutes for each combination of account and IP address. A successful login resets the count.
+- **Login rate limit (Member 2):** at most 5 failed attempts per 15 minutes for each combination of account and IP address. A successful login resets the count. Counts are kept in the server's memory, so a restart clears them.
+- Players can reset a forgotten password. The method is an [open decision](#open-decisions).
+- Registering always creates a player. The seed script creates the first admin, with the password taken from an environment variable.
 - Failed logins always show the same generic message, so the response never reveals whether an account exists.
 - Behind Render's proxy, set Express `trust proxy` to the number of proxy hops (commonly 1 on Render), never `true`. After deploying, check that `req.ip` shows the real client IP.
 - Never log, return or send passwords or hashes, including in error messages and API responses.
 - Validate input on both client and server. The server's validation is the one that counts.
 - Use Drizzle's parameterised queries. Never build SQL from user input. Any raw SQL must use bound parameters.
 - Prevent XSS: let React escape output, never render untrusted HTML, and treat admin-written event text as untrusted.
-- Sessions are stored in the database, so they survive Render restarts. They use an httpOnly, Secure, SameSite cookie, with a session timeout and a logout that ends the session on the server.
+- Sessions are stored in the database, so they survive Render restarts. They use an httpOnly, Secure, SameSite cookie, with a timeout after 2 hours without activity and a logout that ends the session on the server.
 - Secrets, including the Turso auth token, live only in `.env` locally and in Render's environment settings. Never commit them.
 - Required tests: registration, login with the correct password, login with a wrong password, and the rate limit.
 
@@ -183,6 +185,7 @@ Ask the user which member they are if it is unclear. Stay inside that member's a
 - Database design: tables, relationships, the Drizzle schema file and the seed script
 - Express setup
 - Own the shared game state and the server-side update function
+- Route that starts the next month when the player leaves the result screen
 - Game save and load API
 - Integrate all modules, run integration tests and test the complete game
 
@@ -237,11 +240,13 @@ Ask the user which member they are if it is unclear. Stay inside that member's a
 
 | Part | Tool |
 |---|---|
+| Language | JavaScript, in the frontend and backend |
 | Frontend | React + Tailwind CSS |
 | Backend | Node.js + Express REST API |
 | Database | Drizzle ORM + `@libsql/client`: a local SQLite file for development, Turso in production |
 | Auth | bcrypt (cost 10 or higher), sessions stored in the database |
 | Charts | Recharts |
+| Tests | Vitest |
 | Hosting | Render free web service, serving the React frontend and Express API together |
 
 ### Hosting notes (Render free plan)
@@ -282,11 +287,12 @@ Do not choose these silently. If a task depends on one, check [docs/changes.md](
 - [ ] Visual theme, art style and the tiger's look, name and personality
 - [ ] Target age group
 - [ ] Language: English, Malay or both
-- [ ] Balance values: income and prices. Stat changes have placeholder values in `docs/member3-pet-rules.md`; borrowing cost and loan limit are decided in `docs/member3-interface.md`
+- [ ] Balance values: placeholders to test in play are salary RM1,000, food RM70, soap RM35 and toy RM30. Stat changes have placeholder values in `docs/member3-pet-rules.md`; borrowing cost and loan limit are decided in `docs/member3-interface.md`
 - [x] Game length: continuous, with a yearly report every 12 months. See [Game loop](#game-loop)
 - [x] Investment options, returns and risks: see `docs/member3-interface.md`
 - [ ] How the final player evaluation is scored. Decided so far: it must count the pet's happiness and health
 - [ ] Who owns the Render and Turso accounts, the deployment and its secrets
+- [ ] Login with a username or an email address, and how a forgotten password is reset
 - [ ] Names of the people in roles 2-5
 
 ## Instructions for Claude Code

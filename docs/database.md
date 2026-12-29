@@ -172,13 +172,13 @@ erDiagram
 |---|---|
 | username | Unique. Stored in lowercase, so "Ali" and "ali" cannot both register |
 | password_hash | bcrypt hash only. Never returned by the API |
-| role | `player` (default) or `admin` |
+| role | `player` (default) or `admin`. The seed script creates the first admin |
 
 ### sessions
 | Column | Notes |
 |---|---|
 | token_hash | A hash of the cookie's token, so a leaked database cannot be used to log in as someone |
-| expires_at | For the session timeout. Logging out deletes the row |
+| expires_at | 2 hours after the last activity; each request moves it forward. Logging out deletes the row |
 
 ### games
 One row per game: the current state.
@@ -250,7 +250,7 @@ The event for each month.
 The row is created when Care ends, which is how this month's event is saved. The chosen option must belong to that event.
 
 ### transactions
-Every money change, with its reason. Used for income and expense tracking, and for the result screen.
+Every money change, with its reason. Only the update function writes these rows. Used for income and expense tracking, and for the result screen.
 
 | Column | Notes |
 |---|---|
@@ -275,6 +275,7 @@ Every pet stat change, with its reason. **This table is new; it is not in the li
 ## 4. Not in the database
 
 - **Shop items, prices, salary, funds and pet numbers:** in config files, as `CLAUDE.md` requires.
+- **Owned toys and accessories:** they are used once, so only the purchase is recorded, in `transactions`.
 - **Pet state (hungry, sick and so on):** calculated from the stats every time.
 - **Login attempts:** kept in the server's memory. There is only one server, and Render's sleep after 15 minutes without traffic is as long as the rate limit window. A restart or redeploy does clear the count.
 
@@ -288,6 +289,6 @@ Every pet stat change, with its reason. **This table is new; it is not in the li
 ## 6. To confirm
 
 1. **Damia:** can a player set a new savings goal after reaching one? This design allows one goal per game. More than one needs a `savings_goals` table.
-2. **Member 2:** do players register with a username only? This draft does not store email addresses, because the game does not need them.
+2. **Damia:** do players register with a username only? This draft does not store email addresses, because the game does not need them.
 3. **Member 4:** does the JSON effects list cover every event, including loans and bonuses?
 4. **Members 3 and 5:** do `monthly_records` and `transactions` cover every chart and report figure?

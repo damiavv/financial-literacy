@@ -4,7 +4,7 @@
 **Status:** draft. Rules marked *(decided)* come from `CLAUDE.md`, `docs/changes.md` or Member 3's docs. Everything marked *(proposed)* still needs Member 2's approval.
 **Read with:** `CLAUDE.md` (Game loop, Game state, Effects, Security), `docs/member3-interface.md` (loans, investments), `docs/member3-pet-rules.md` (what items must do) and `docs/member4-events.md` (event costs, draft).
 
-All amounts are stored as whole sen (RM80 = 8000). Salary, prices and item effects go in one config file on the server, never in components or routes. The RM1,000 salary used below is only an example; the real salary is not decided.
+All amounts are stored as whole sen (RM80 = 8000). Salary, prices and item effects go in one config file on the server, never in components or routes. The salary is RM1,000, a `TODO: placeholder` chosen by Member 1 to test in play.
 
 ---
 
@@ -12,18 +12,20 @@ All amounts are stored as whole sen (RM80 = 8000). Salary, prices and item effec
 
 **Rules (decided)**
 
-- Register, log in, log out and session timeout. No guest play.
+- Register, log in, log out and session timeout (2 hours without activity). No guest play.
 - Two roles: player and admin. Players can open only their own games.
 - Passwords are hashed with bcrypt, cost 10 or higher, asynchronously. Maximum 72 UTF-8 bytes, checked on client and server.
-- At most 5 failed logins per 15 minutes for each account and IP address together. A successful login resets the count.
+- At most 5 failed logins per 15 minutes for each account and IP address together. A successful login resets the count. Counts are kept in the server's memory.
 - Every failed login shows the same message, whether or not the account exists.
 - Sessions are stored in the database, in an httpOnly, Secure, SameSite cookie. Logging out ends the session on the server.
 - Users can manage their own account.
 - Passwords and hashes are never logged, returned or sent.
 
+- Players can reset a forgotten password. The method is still open (section 9).
+- Registering always creates a player. The server ignores any role sent by the client. The seed script creates the first admin, with the password from an environment variable.
+
 **Details (proposed)**
 
-- Registering always creates a player. The server ignores any role sent by the client.
 - The login limit also counts attempts on accounts that do not exist, so being blocked does not reveal whether an account is real.
 
 ## 2. Start of month
@@ -66,13 +68,13 @@ Setting a savings goal and selling investments also happen in this step, but the
 - Record the week of each purchase.
 - Show the stat change, the money change and the reason straight away.
 
-**Item effects (Member 3's placeholders)**
+**Items (prices are Member 1's placeholders, effects are Member 3's)**
 
-| Item | Paid from | One normal item gives | Weekly drop it makes up for |
-|---|---|---|---|
-| Food | Needs | +10 hunger (shown as "Fullness") | −10 |
-| Soap | Needs | +8 cleanliness | −8 |
-| Toy or accessory | Wants | +7 happiness | −7 |
+| Item | Price | Paid from | One normal item gives | Weekly drop it makes up for |
+|---|---|---|---|---|
+| Food | RM70 | Needs | +10 hunger (shown as "Fullness") | −10 |
+| Soap | RM35 | Needs | +8 cleanliness | −8 |
+| Toy or accessory | RM30 | Wants | +7 happiness | −7 |
 
 **Limits on prices (decided)**
 
@@ -80,11 +82,13 @@ Setting a savings goal and selling investments also happen in this step, but the
 - Leave some room for catch-up items after neglect, usually 2 food and 3 soap.
 - A better item must cost more in proportion. Otherwise players can skip weeks for free.
 
-Example with a RM1,000 salary: 4 food and 4 soap must cost RM700 or less, with room for catch-up items.
+With these prices, 4 food and 4 soap cost RM420, or RM665 with the usual catch-up items. Both are within the RM700 limit.
+
+**Toys and accessories are used once (decided).** They raise happiness when bought, like food raises hunger, and are not kept or stored. The purchase stays in `transactions`.
 
 ## 5. Income and expense tracking
 
-- Every salary, repayment, budget split and purchase is recorded in `transactions` with its reason. Purchases also store the week.
+- Every salary, repayment, budget split and purchase is recorded in `transactions` with its reason. Member 1's update function writes these rows; this module only returns effects. Purchases also store the week.
 - Member 3's monthly snapshot needs these figures from this module: salary received, repayment paid, spent on Needs, spent on Wants, added to Savings, and invested.
 - The player can see a list of this month's income and spending (proposed).
 
@@ -140,28 +144,24 @@ Ending a week of Care is Member 3's route (`care/end-week`), not this module's.
 |---|---|
 | What if a repayment is more than unallocated? | It cannot happen. Repayments are at most 30% of the salary, and the salary is added first (`docs/member3-interface.md`, section 4) |
 | How much do items change stats? | Member 3 set placeholder values (section 4 above) |
+| JavaScript or TypeScript, and which test tool? | JavaScript and Vitest |
+| Where are owned toys and accessories stored? | Nowhere; they are used once |
+| Where are failed logins counted? | In the server's memory. A restart clears the count |
+| How is the first admin account created? | By the seed script, with the password from an environment variable |
+| Who builds the route that starts the next month? | Member 1. This module supplies the salary and repayment rule |
+| Who writes the `transactions` rows? | Member 1's update function |
+| What are the salary and item prices? | Placeholders: salary RM1,000, food RM70, soap RM35, toy RM30 |
+| Does unspent Needs and Wants money carry over? | Yes |
+| How long before a session times out? | 2 hours without activity |
 
 ## 9. Still open
 
-**Member 1**
-
-1. JavaScript or TypeScript, and which test tool?
-2. Where are owned toys and accessories stored? Or are they used once, like food?
-3. Where are failed logins counted? Counts kept in memory are lost whenever Render restarts, so this may need a table.
-4. How is the first admin account created? For example, by the seed script.
-5. Who builds the route that starts the next month when the player leaves the result screen? This module supplies the salary and repayment rule.
-6. Does the update function write the `transactions` rows, or does each module?
-
-**Team**
-
-7. What are the salary and the item prices? Member 4 is waiting for the salary to rescale the event amounts.
-8. Does unspent Needs and Wants money carry over to the next month? Member 4 asks this too, because some events are paid from Needs or Wants.
-9. How long before a session times out?
-10. Do players log in with a username or an email address?
+1. Do players log in with a username or an email address, and how do they reset a forgotten password? (Member 1)
+2. Do the placeholder salary and prices feel right in play? (Team)
 
 ## 10. What others need from this module
 
 - **Member 1:** the start-of-month rule, to run when a new game or month starts.
 - **Member 3:** the chosen fund and amount in the budget request, the week of each purchase, and prices within the limits in section 4.
-- **Member 4:** the salary, and an answer to question 8.
+- **Member 4:** the salary (RM1,000 placeholder, the same as the events draft uses). Leftover Needs and Wants money carries over.
 - **Member 5:** nothing yet. This module needs their buttons, form fields, money cards and message components.
