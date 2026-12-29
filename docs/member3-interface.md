@@ -29,9 +29,9 @@ Game state fields, the effect format, record actions, the all-or-none update fun
 | Allowed range | 1 × to 3 × the monthly salary (`TODO: placeholder`, test in play) |
 | Setting it later | At the budget step, the player can set or change the goal until it is reached |
 | What counts | The `savings` balance only. Investments and Needs/Wants money do not count |
-| Reward | Happiness +20, once only, with the reason "Savings goal reached!" The month it was reached is shown on the final report |
+| Reward | Happiness +20, once only, with the reason "Savings goal reached!" The month it was reached is shown on the yearly and final reports |
 
-- The target must also be higher than the current savings, so the goal is never reached the moment it is set. The server checks both rules and explains any refusal.
+- The target must also be at least one third of the monthly salary above the current savings (rounded up to a whole sen). This applies when setting and when changing the goal, so a player cannot collect the reward for a goal they have almost reached. The server checks both rules and explains any refusal.
 - Skipping the goal has no penalty; the player only misses the reward. Savings still work as the emergency fund.
 - While the player chooses, show roughly how much they would need to save each month to reach the target.
 - Why a range: without a minimum, a RM1 goal would earn the full reward. Without a maximum, a player could set a goal they cannot reach.
@@ -75,7 +75,7 @@ These are made-up game values, simplified so a short game shows the difference b
 | Value updates | End of every month, including the month of purchase, after the life event. Server only |
 | Lock period | A holding can be sold after it has had 3 monthly updates (bought in month 1 → sellable from month 4) |
 | Selling | At the budget step only, on the finance screen. The whole holding is sold; its current value goes into Savings |
-| Game end | Active holdings count at their current value in the final report |
+| Reports | Active holdings count at their current value in the yearly and final reports |
 
 - The value is stored as whole sen, rounded to the nearest sen after each update. Changes are kept in basis points in the config (+0.5% = 50) to avoid decimals.
 - Each update's effect reason names the fund and the outcome, for example "Growth Fund had a bad month: −10%". This meets design rule 3.
@@ -108,9 +108,9 @@ Every route checks that the logged-in player owns the game, validates the input 
 | Method and path | What it does |
 |---|---|
 | `GET /api/games/:gameId/finance` | Savings, goal progress, active loans, active and sold holdings (with whether each can be sold), totals, investment options |
-| `PUT /api/games/:gameId/finance/goal` | Sets or changes the savings goal. Refused if it is out of range, not above current savings, already reached, or (after the start of the game) not the budget step |
+| `PUT /api/games/:gameId/finance/goal` | Sets or changes the savings goal. Refused if it is out of range, less than one third of the monthly salary above current savings, already reached, or (after the start of the game) not the budget step |
 | `POST /api/games/:gameId/investments/:investmentId/sell` | Sells one holding. Refused if it is locked, already sold, or not in this game, or if it is not the budget step |
-| `GET /api/games/:gameId/finance/history` | Monthly snapshots, for the charts and the final report |
+| `GET /api/games/:gameId/finance/history` | Monthly snapshots, for the charts and the yearly and final reports |
 
 Buying an investment is part of Member 2's budget submission, so Member 2's budget request needs the chosen option as well as the amount. Loans come only through Member 4's event choices.
 
@@ -120,7 +120,7 @@ Taken at the end of each month, after the life event and the investment updates:
 
 month, salary received, repayment paid, spent on Needs, spent on Wants, added to Savings, invested, savings balance, investments value, debt owed, net worth (savings + investments value − debt owed), goal percent (empty if no goal is set), goal reached, and the pet stats.
 
-Member 1 decides where it is stored (`monthly_records` or calculated from `transactions`).
+Stored in `monthly_records`, one row per month (decided by Member 1).
 
 ## 9. What others need to do
 
@@ -132,5 +132,5 @@ Member 1 decides where it is stored (`monthly_records` or calculated from `trans
 ## 10. Still open (not Member 3's to decide alone)
 
 - Salary amount and needs prices (Member 2, balance values)
-- Game length (12 months suggested). These rules work for any length; a holding bought in the last 3 months simply cannot be sold before the game ends.
+- Game length is settled: continuous, with a yearly report every 12 months (see `CLAUDE.md`). A holding that is still locked when the player finishes counts at its current value.
 - How the player evaluation is scored. Member 3 will supply any figure it needs.

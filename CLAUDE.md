@@ -40,11 +40,21 @@ One round is one in-game month:
 
 1. **Salary:** the monthly salary is added to the unallocated balance, then any loan repayment is taken out of it. The server does both once per month, in one transaction, so refreshing the page cannot repeat them.
 2. **Budget:** player splits everything left in unallocated between Needs, Wants, Savings and, optionally, Investments. Money for Investments goes into Savings first, then buys the holding in the same transaction. Unallocated must be 0 before the player can continue.
-3. **Care:** player buys food, soap and other items for the pet.
+3. **Care:** four in-game weeks. Each week the player can buy food, soap and other items, then moves to the next week. At the end of every week, hunger, cleanliness and happiness each drop a little, and normal care makes up for the drop. The health check runs right after the drop, every week; a hungry or dirty pet also loses extra happiness. Stats carry on from month to month and are never reset. After week 4 the server picks the life event.
 4. **Life event:** one random event appears with three choices. Bonus money goes into unallocated and is budgeted the next month.
-5. **Result:** pet stats and money update; show what changed, why, and a short tip.
+5. **Result:** pet stats and money update; show what changed, why, and a short tip. Leaving this screen starts the next month.
 
-After the final month, show the game-over screen, then the financial report and player evaluation. The report counts any money still unallocated.
+**Steps:** the game stores its current step (`budget`, `care`, `event`, `result` or `finished`) and the current week of Care (1-4). Only the server moves them, in the same transaction as that step's work, so refreshing or clicking twice cannot repeat anything. The chosen event is saved when Care ends, so refreshing cannot change it.
+
+| When | What the server does, in one transaction |
+|---|---|
+| Month starts | Adds the salary, takes loan repayments, moves to `budget` |
+| Player confirms the budget | Applies the split, moves to `care`, week 1 |
+| Player ends a week | Applies the weekly drop, runs the health check, and moves to the next week. After week 4, picks and saves the event and moves to `event` instead |
+| Player makes an event choice | Applies the consequences, updates investment values, saves the monthly snapshot, moves to `result` |
+| Player leaves the result screen | Starts the next month. After every 12th month, the player first sees the yearly report and chooses: "Keep playing" starts the next month, "Finish game" moves to `finished` |
+
+**Game length:** the game is continuous. After every 12 months the player gets a yearly financial report and evaluation, then chooses "Keep playing" or "Finish game". Finishing shows the game-over screen, then the final financial report and player evaluation. Reports count any money still unallocated.
 
 ### Example event
 
@@ -78,7 +88,7 @@ Stored in the database and owned by the server. Do not rename or restructure it 
   - **Unallocated, Needs, Wants and Savings:** one number each, never below 0. Any change that would cause this is rejected, and the player is told why.
   - **Investments:** a list. Each has an id, option, amount invested, current value, month started, status (active/sold), month sold and sale value.
   - **Debt:** a list of loans. Each has an id, amount borrowed, amount owed, monthly repayment, month taken, reason and status (active/paid).
-- **Progress:** current month, savings goal (target amount, reached yes/no, month reached), event history, monthly history (for charts and the report)
+- **Progress:** current month, current step, current week of Care, this month's event, savings goal (target amount, empty if none; reached yes/no; month reached), event history, monthly history (for charts and the report)
 
 **Money format:** store every amount as whole sen (RM80 = 8000) to avoid rounding errors, and display it as RM.
 
@@ -105,7 +115,7 @@ One shared server-side update function validates the whole list, then applies al
 ### Preventing stuck players
 
 - Every life event has at least one choice that costs no money and is always available. It still has a fair consequence, such as slower recovery or lower happiness, and the player must be able to recover from it. Loans are only an extra option.
-- Loans are limited so that total monthly repayments always leave enough salary for basic needs. The exact limit is an [open decision](#open-decisions).
+- Loans are limited so that total monthly repayments always leave enough salary for basic needs. The limit is 30% of the monthly salary, so a month of basic needs must cost at most 70% of it.
 
 ## Database
 
@@ -120,9 +130,9 @@ Proposed tables, with relationships:
 
 - `users` (role: player or admin)
 - `sessions` → users
-- `games` → users (includes unallocated, savings and the savings goal)
-- `monthly_records` → games
-- `transactions` → games, monthly_records
+- `games` → users (includes unallocated, savings, the savings goal, and the current month, step and week)
+- `monthly_records` → games (one row per month, holding the monthly snapshot used by the charts and the report)
+- `transactions` → games, monthly_records (includes the week, for Care purchases)
 - `loans` → games (one row per loan)
 - `investments` → games (one row per investment)
 - `events`, `event_choices` → events
@@ -159,7 +169,7 @@ Full CRUD: admins on events and choices; players create, read and delete their o
 - Savings with one goal, simple investment options, loans and repayment
 - 20 life events, each with three choices, consequences and a short lesson
 - Admin screen to create, read, update and delete life events
-- Dashboard, progress charts, final financial report and player evaluation
+- Dashboard, progress charts, yearly and final financial reports, and player evaluation
 - README, architecture diagram, database diagram and demo plan
 
 **Do not build yet:** mini-games, savings interest, pet evolution, multiple pets, leaderboards, multiplayer, real-money features, AI chat.
@@ -194,10 +204,11 @@ Ask the user which member they are if it is unclear. Stay inside that member's a
 
 ### Member 4 - Life events, decisions and admin
 - 20 life events (pet emergencies, player expenses, temptations and bonuses), each with three choices
-- Random event selection, without repeats in one game
+- Random event selection. An event does not repeat until the player has had every available event in that game; then all of them can appear again
 - The consequences of each choice, with a short financial lesson
 - Every event, including those admins create or edit, has at least one choice that costs no money and is always available, with a fair consequence the player can recover from. Loans are only an extra option
 - Bonus money from events goes into unallocated
+- End-of-month result screen: what changed, why, and the lesson, using Member 5's components
 - Events API
 - Admin event management (create, read, update, delete)
 
@@ -207,9 +218,10 @@ Ask the user which member they are if it is unclear. Stay inside that member's a
 - Responsive design and accessibility
 - Main menu, instructions and game-over screen
 - Dashboard and financial progress charts
-- Final financial report and player evaluation screen
+- Yearly and final financial report and player evaluation screens, with the "Keep playing" or "Finish game" choice
 
 ### Rules for every member
+- Member 1 makes the final call on team decisions. Once one is recorded, it does not wait for other members to agree.
 - Only Member 1 changes the database schema. Others request changes through Member 1.
 - Each member writes the queries, validation, error handling, tests and documentation for their own module.
 
@@ -270,10 +282,10 @@ Do not choose these silently. If a task depends on one, check [docs/changes.md](
 - [ ] Visual theme, art style and the tiger's look, name and personality
 - [ ] Target age group
 - [ ] Language: English, Malay or both
-- [ ] Balance values: income, prices, stat changes, borrowing cost, loan limit (the most that total monthly repayments can take from the salary)
-- [ ] Game length in months (12 suggested)
-- [ ] Investment options, returns and risks
-- [ ] How the final player evaluation is scored
+- [ ] Balance values: income and prices. Stat changes have placeholder values in `docs/member3-pet-rules.md`; borrowing cost and loan limit are decided in `docs/member3-interface.md`
+- [x] Game length: continuous, with a yearly report every 12 months. See [Game loop](#game-loop)
+- [x] Investment options, returns and risks: see `docs/member3-interface.md`
+- [ ] How the final player evaluation is scored. Decided so far: it must count the pet's happiness and health
 - [ ] Who owns the Render and Turso accounts, the deployment and its secrets
 - [ ] Names of the people in roles 2-5
 
@@ -305,5 +317,5 @@ This file is the final guide. Do not edit it unless Member 1 asks. Record every 
 ### Teamwork
 - Pull the latest changes before starting, so this file and `docs/changes.md` are current.
 - Never commit or push directly to `main`. Create a branch named `feature/<short-name>` and open a pull request.
-- A teammate must review a pull request before it is merged.
+- Members merge their own pull requests. No teammate review is needed.
 - If this file or `docs/changes.md` has a merge conflict, show both versions to the user. Do not pick one yourself.
