@@ -319,4 +319,6 @@ This file is the final guide. Do not edit it unless Member 1 asks. Record every 
 - **Decisions and docs:** any member can commit and push these directly to `main`. This means `CLAUDE.md` (only when Member 1 asks) and the files in `docs/`. No branch or pull request is needed.
 - **Code:** never commit or push it directly to `main`. Create a branch named `feature/<short-name>` and open a pull request. Everything outside `CLAUDE.md` and `docs/` counts as code, including config, database schema, seed data and tests. Docs that belong to a code change go in the same branch.
 - Members merge their own pull requests. No teammate review is needed.
+- **Claude Code never commits, pushes or merges, for any member.** This covers code, decisions and docs. Claude edits the files, then gives the member the exact Git commands to run themselves.
+- Commit messages and pull requests never credit Claude: no `Co-Authored-By: Claude` line and no "Generated with Claude Code" text.
 - If this file or `docs/changes.md` has a merge conflict, show both versions to the user. Do not pick one yourself.
