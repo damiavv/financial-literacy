@@ -1,0 +1,50 @@
+import { lazy, Suspense } from 'react';
+import { Outlet, Route, Routes } from 'react-router';
+import Layout from './components/Layout.jsx';
+import { Button, Loading, Message } from './components/ui.jsx';
+import GameOver from './screens/GameOver.jsx';
+import Instructions from './screens/Instructions.jsx';
+import MainMenu from './screens/MainMenu.jsx';
+import StyleGuide from './screens/StyleGuide.jsx';
+
+// Loaded when needed, because the chart library is large.
+const Dashboard = lazy(() => import('./screens/Dashboard.jsx'));
+const YearlyReport = lazy(() => import('./screens/Reports.jsx').then((m) => ({ default: m.YearlyReport })));
+const FinalReport = lazy(() => import('./screens/Reports.jsx').then((m) => ({ default: m.FinalReport })));
+
+function Notice({ title, children }) {
+  return (
+    <div className="mx-auto grid max-w-lg gap-4 py-12">
+      <h1 className="text-3xl font-extrabold">{title}</h1>
+      <Message title="What now?">{children}</Message>
+      <div><Button to="/">Main menu</Button></div>
+    </div>
+  );
+}
+
+// Replace each <Pending> with the real screen when it is ready.
+const Pending = ({ name, member }) => (
+  <Notice title={name}>This screen is still being built by Member {member}.</Notice>
+);
+
+export default function App() {
+  return (
+    <Routes>
+      <Route element={<Layout />}>
+        <Route index element={<MainMenu />} />
+        <Route path="how-to-play" element={<Instructions />} />
+        <Route path="style-guide" element={<StyleGuide />} />
+        <Route path="login" element={<Pending name="Log in" member={2} />} />
+        <Route path="register" element={<Pending name="Create an account" member={2} />} />
+        <Route path="games/:gameId" element={<Suspense fallback={<Loading />}><Outlet /></Suspense>}>
+          <Route index element={<Pending name="My tiger" member={3} />} />
+          <Route path="dashboard" element={<Dashboard />} />
+          <Route path="reports/yearly" element={<YearlyReport />} />
+          <Route path="reports/final" element={<FinalReport />} />
+          <Route path="game-over" element={<GameOver />} />
+        </Route>
+        <Route path="*" element={<Notice title="Page not found">That page isn't here. Head back to the menu.</Notice>} />
+      </Route>
+    </Routes>
+  );
+}
