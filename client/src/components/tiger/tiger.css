@@ -1,18 +1,18 @@
 .tiger { display: block; overflow: visible; }
-.tiger .t-fur { fill: #f2a03d; }
-.tiger .t-ink { fill: #3a2a1e; }
-.tiger .t-line { fill: none; stroke: #3a2a1e; stroke-linecap: round; stroke-linejoin: round; }
-.tiger .t-edge { stroke: #3a2a1e; stroke-width: 5; }
-.tiger .t-edge-thin { stroke: #3a2a1e; stroke-width: 3; stroke-linejoin: round; }
-.tiger-sick .t-fur { fill: #e6ab63; }
+.tiger .t-fur { fill: #f5a524; }
+.tiger .t-ink { fill: #2b2118; }
+.tiger .t-line { fill: none; stroke: #2b2118; stroke-linecap: round; stroke-linejoin: round; }
+.tiger .t-edge { stroke: #2b2118; stroke-width: 5.5; }
+.tiger .t-edge-thin { stroke: #2b2118; stroke-width: 3; stroke-linejoin: round; }
+.tiger-sick .t-fur { fill: #e8b46a; }
 
 /* Shared idle movement */
-.tiger .t-whole { transform-origin: 160px 318px; animation: t-breathe 3.4s ease-in-out infinite; }
-.tiger .t-head { transform-origin: 160px 190px; }
-.tiger .t-tail { transform-origin: 214px 296px; animation: t-tail 3s ease-in-out infinite; }
-.tiger .t-blink { transform-origin: 160px 124px; animation: t-blink 4.6s infinite; }
-.tiger .t-ear-left { transform-origin: 92px 84px; animation: t-ear 5.2s infinite; }
-.tiger .t-pouch { transform-origin: 198px 250px; }
+.tiger .t-whole { transform-origin: 160px 326px; animation: t-breathe 3.4s ease-in-out infinite; }
+.tiger .t-head { transform-origin: 160px 200px; }
+.tiger .t-tail { transform-origin: 236px 302px; animation: t-tail 3s ease-in-out infinite; }
+.tiger .t-blink { transform-origin: 160px 128px; animation: t-blink 4.6s infinite; }
+.tiger .t-ear-left { transform-origin: 90px 88px; animation: t-ear 5.2s infinite; }
+.tiger .t-pouch { transform-origin: 200px 254px; }
 
 @keyframes t-breathe { 50% { transform: scale(1.012, 0.982); } }
 @keyframes t-tail { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(6deg); } }
@@ -23,8 +23,8 @@
 .tiger-happy .t-whole { animation: t-bounce 0.9s cubic-bezier(0.35, 0, 0.4, 1) infinite; }
 .tiger-happy .t-tail { animation-duration: 0.9s; }
 .tiger-happy .t-pouch { animation: t-swing 0.9s ease-in-out infinite; }
-.tiger-happy .t-arm-left { transform-origin: 106px 226px; animation: t-wave 0.45s ease-in-out infinite alternate; }
-.tiger-happy .t-arm-right { transform-origin: 214px 226px; animation: t-wave 0.45s ease-in-out infinite alternate-reverse; }
+.tiger-happy .t-arm-left { transform-origin: 100px 222px; animation: t-wave 0.45s ease-in-out infinite alternate; }
+.tiger-happy .t-arm-right { transform-origin: 220px 222px; animation: t-wave 0.45s ease-in-out infinite alternate-reverse; }
 .tiger .t-spark { animation: t-spark 1.4s ease-in-out infinite; }
 @keyframes t-bounce {
   0%, 100% { transform: scale(1.04, 0.95); }
@@ -36,7 +36,7 @@
 
 /* Hungry */
 .tiger-hungry .t-head { animation: t-droop 3s ease-in-out infinite; }
-.tiger-hungry .t-belly { transform-origin: 160px 270px; animation: t-rumble 2.4s infinite; }
+.tiger-hungry .t-belly { transform-origin: 160px 276px; animation: t-rumble 2.4s infinite; }
 .tiger .t-thought { animation: t-float 3s ease-in-out infinite; }
 @keyframes t-droop { 0%, 100% { transform: translateY(2px); } 50% { transform: translateY(6px) rotate(-2deg); } }
 @keyframes t-rumble { 0%, 60%, 100% { transform: none; } 68%, 84% { transform: scale(1.05, 0.96); } 76%, 92% { transform: scale(0.97, 1.03); } }
@@ -53,15 +53,15 @@
 .tiger-sick .t-tail { animation: none; transform: rotate(10deg); }
 .tiger-sick .t-ear-left { animation: none; }
 .tiger-sick .t-head { animation: t-woozy 5s ease-in-out infinite; }
-.tiger-sick .t-icepack, .tiger-sick .t-icepack ~ .t-sweat { transform-origin: 160px 190px; }
+.tiger-sick .t-icepack, .tiger-sick .t-icepack ~ .t-sweat { transform-origin: 160px 200px; }
 .tiger-sick .t-icepack { animation: t-woozy 5s ease-in-out infinite; }
 .tiger .t-sweat { animation: t-sweat 2.6s ease-in infinite; }
 @keyframes t-woozy { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(3deg) translateY(3px); } }
 @keyframes t-sweat { 0% { opacity: 0; } 25% { opacity: 1; } 100% { transform: translateY(34px); opacity: 0; } }
 
 /* Reactions, played once */
-.tiger .t-react-eat .t-head { transform-origin: 160px 190px; animation: t-munch 0.32s 0.55s ease-in-out 4; }
-.tiger .t-treat { transform-origin: 168px 168px; animation: t-treat 0.9s ease-in both; }
+.tiger .t-react-eat .t-head { transform-origin: 160px 200px; animation: t-munch 0.32s 0.55s ease-in-out 4; }
+.tiger .t-treat { transform-origin: 168px 170px; animation: t-treat 0.9s ease-in both; }
 .tiger .t-react-wash .t-whole { animation: t-scrub 0.3s ease-in-out 5; }
 .tiger .t-bubble { transform-box: fill-box; transform-origin: center; animation: t-bubble 1.5s ease-out both; }
 .tiger .t-react-cheer .t-whole { animation: t-bounce 0.5s ease-in-out 3; }

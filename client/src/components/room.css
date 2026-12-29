@@ -1,0 +1,10 @@
+.room { display: block; width: 100%; height: auto; }
+.room .room-bulb { animation: room-twinkle 2.8s ease-in-out infinite; }
+.room .room-star { animation: room-twinkle 3.2s ease-in-out infinite; }
+.room .room-glow { transform-box: fill-box; transform-origin: center; animation: room-flicker 1.6s ease-in-out infinite; }
+.room .room-flame { transform-box: fill-box; transform-origin: 50% 100%; animation: room-flicker 1.1s ease-in-out infinite; }
+.room .room-steam { animation: room-steam 3s ease-in-out infinite; }
+
+@keyframes room-twinkle { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }
+@keyframes room-flicker { 0%, 100% { transform: scale(1); } 40% { transform: scale(0.92, 1.06); } 70% { transform: scale(1.05, 0.96); } }
+@keyframes room-steam { 0% { opacity: 0; transform: translateY(6px); } 40% { opacity: 0.9; } 100% { opacity: 0; transform: translateY(-10px); } }

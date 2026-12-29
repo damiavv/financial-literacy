@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { Button, LoadError, Loading, Message } from '../components/ui.jsx';
 import Tiger from '../components/tiger/Tiger.jsx';
+import RoomScene, { SEAT } from '../components/RoomScene.jsx';
 import { api } from '../lib/api.js';
 import { useLoad } from '../lib/useLoad.js';
 
@@ -13,15 +14,9 @@ const STEP_LABELS = {
 function Scene() {
   const [cheers, setCheers] = useState(0);
   return (
-    <div className="relative isolate overflow-hidden rounded-card border-2 border-line bg-[#cfe6e4]">
-      <svg viewBox="0 0 600 460" preserveAspectRatio="xMidYMax slice" className="absolute inset-0 -z-10 size-full" aria-hidden="true">
-        <circle cx="486" cy="92" r="46" fill="#f5b041" />
-        <g fill="#fffaf0"><path d="M60 120q8 -30 40 -24q18 -26 46 -8q34 -6 36 24q2 14 -14 14H72q-14 0 -12 -6z" /><path d="M336 66q6 -20 27 -16q14 -18 32 -5q24 -3 25 17q0 9 -10 9h-66q-9 0 -8 -5z" /></g>
-        <path d="M0 300q130 -90 290 -30t310 -40v230H0z" fill="#9cc79a" />
-        <path d="M0 370q170 -70 330 -26t270 -20v136H0z" fill="#4f8f63" />
-        <g fill="none" stroke="#24573f" strokeWidth="7" strokeLinecap="round"><path d="M52 460q4 -60 -18 -92M64 460q0 -56 24 -84M540 460q-2 -54 22 -84M526 460q0 -46 -22 -70" /></g>
-      </svg>
-      <button type="button" onClick={() => setCheers((n) => n + 1)} aria-label="Pet the tiger" className="mx-auto block w-[min(78%,24rem)] pt-10 pb-3">
+    <div className="relative overflow-hidden rounded-card border-3 border-ink bg-[#e9b48a] shadow-[4px_5px_0_var(--color-ink)]">
+      <RoomScene />
+      <button type="button" onClick={() => setCheers((n) => n + 1)} aria-label="Pet the tiger" className="absolute block rounded-full" style={SEAT}>
         <Tiger decorative state="happy" reaction={cheers ? 'cheer' : undefined} reactionKey={cheers} className="w-full" />
       </button>
       <p role="status" className="sr-only">{cheers > 0 ? 'Your tiger loves that!' : ''}</p>

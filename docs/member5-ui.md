@@ -44,7 +44,9 @@ Import from `client/src/components/ui.jsx`. Open `/style-guide` to see most of t
 
 - `state` is `healthy`, `happy`, `hungry`, `dirty` or `sick`, from Member 3's `getPetState`.
 - `reaction` (`eat`, `wash` or `cheer`) plays once. Change `reactionKey` to play it again.
-- The art is original SVG. Its own features are leaf-shaped stripes, a curled tail and a green pocket pouch with a paw clasp (paw + pocket). The tiger's name is still open.
+- The art is original SVG in a chunky, hand-drawn style: one round, head-heavy body, wobbly ink outlines and flat colours. Its own features are leaf-shaped stripes, a curled tail and a green pocket pouch with a paw clasp (paw + pocket). It was inspired by the general look of cosy hand-drawn pet games, and it does not copy any existing character or artwork. The tiger's name is still open.
+
+**Room:** `<RoomScene />` from `client/src/components/RoomScene.jsx` draws the tiger's cosy room: a window, string lights, a bookshelf with a savings jar, an armchair, a rug and a candle. Place the tiger with the exported `SEAT` position, as `MainMenu.jsx` does. It is decorative, so it is hidden from screen readers.
 
 ## 4. API these screens need
 

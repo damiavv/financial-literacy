@@ -2,16 +2,16 @@
 @import '@fontsource-variable/baloo-2';
 @import '@fontsource-variable/nunito';
 
-/* Pawket theme: a cosy storybook. Use these names (bg-paper, text-ink...) and
+/* Pawket theme: a cosy, hand-inked storybook room. Use these names (bg-paper, text-ink...) and
    never raw colours, so the whole game can be restyled from here. */
 @theme {
   --font-display: 'Baloo 2 Variable', ui-rounded, system-ui, sans-serif;
   --font-body: 'Nunito Variable', system-ui, sans-serif;
 
-  --color-page: #fbf1dc;
+  --color-page: #f6e6cc;
   --color-paper: #fffaf0;
   --color-sand: #f0e0bf;
-  --color-line: #dcc89f;
+  --color-line: #c9a57a;
   --color-ink: #3a2a1e;
   --color-ink-soft: #6b5644;
 
