@@ -1,7 +1,7 @@
 # Member 3: savings, investments and debt rules
 
 **Owner:** Member 3
-**Status:** decided by Member 3; the team left these choices to Member 3. Changes go through a pull request.
+**Status:** decided by Member 3; the team left these choices to Member 3. Changes can be pushed directly to `main` and are recorded in `docs/changes.md`.
 **Read with:** `CLAUDE.md` (Game state, Effects, Preventing stuck players) and `docs/changes.md`.
 
 This file covers the finance rules: savings, the savings goal, loans, investments, the finance API and the monthly figures. The pet stat rules are in `docs/member3-pet-rules.md`. The pet home screen is also Member 3's and is not covered yet.
