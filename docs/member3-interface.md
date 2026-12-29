@@ -26,12 +26,15 @@ Game state fields, the effect format, record actions, the all-or-none update fun
 | Setting | Value |
 |---|---|
 | Who sets it | The player. It is optional: they are asked when the game starts and can choose "Skip for now" |
-| Allowed range | 1 × to 3 × the monthly salary (`TODO: placeholder`, test in play) |
+| Allowed range for the first goal | 1 × to 3 × the monthly salary (`TODO: placeholder`, test in play) |
 | Setting it later | At the budget step, the player can set or change the goal until it is reached |
+| After reaching it | The player can set a new goal at the budget step. There is only ever one unreached goal at a time |
+| Range for later goals | 1 × to 3 × the monthly salary above the last reached target or the current savings, whichever is higher (`TODO: placeholder`) |
 | What counts | The `savings` balance only. Investments and Needs/Wants money do not count |
-| Reward | Happiness +20, once only, with the reason "Savings goal reached!" The month it was reached is shown on the yearly and final reports |
+| Reward | Happiness +20, once for each goal, with the reason "Savings goal reached!" The month it was reached is shown on the yearly and final reports |
 
 - The target must also be at least one third of the monthly salary above the current savings (rounded up to a whole sen). This applies when setting and when changing the goal, so a player cannot collect the reward for a goal they have almost reached. The server checks both rules and explains any refusal.
+- Why later goals start higher: otherwise a player could move money between savings and investments and collect the reward again without saving anything new. Small steps would also make goals a cheap replacement for buying wants.
 - Skipping the goal has no penalty; the player only misses the reward. Savings still work as the emergency fund.
 - While the player chooses, show roughly how much they would need to save each month to reach the target.
 - Why a range: without a minimum, a RM1 goal would earn the full reward. Without a maximum, a player could set a goal they cannot reach.
@@ -108,7 +111,7 @@ Every route checks that the logged-in player owns the game, validates the input 
 | Method and path | What it does |
 |---|---|
 | `GET /api/games/:gameId/finance` | Savings, goal progress, active loans, active and sold holdings (with whether each can be sold), totals, investment options |
-| `PUT /api/games/:gameId/finance/goal` | Sets or changes the savings goal. Refused if it is out of range, less than one third of the monthly salary above current savings, already reached, or (after the start of the game) not the budget step |
+| `PUT /api/games/:gameId/finance/goal` | Changes the unreached goal, or sets a new one if there is none. Refused if it is out of range, less than one third of the monthly salary above current savings, or (after the start of the game) not the budget step |
 | `POST /api/games/:gameId/investments/:investmentId/sell` | Sells one holding. Refused if it is locked, already sold, or not in this game, or if it is not the budget step |
 | `GET /api/games/:gameId/finance/history` | Monthly snapshots, for the charts and the yearly and final reports |
 
@@ -124,7 +127,7 @@ Stored in `monthly_records`, one row per month (decided by Member 1).
 
 ## 9. What others need to do
 
-- **Member 1:** store the goal target on `games` and allow it to be empty. Do not run "reach goal" when no goal is set. Make sure `monthly_records` can hold the snapshot. Run `updateInvestments` at the end of each month.
+- **Member 1:** store goals in `savings_goals`. Do not run "reach goal" when there is no unreached goal. Make sure `monthly_records` can hold the snapshot. Run `updateInvestments` at the end of each month.
 - **Member 2:** add the investment option to the budget request. Call `repayLoans` at the start of each month. Keep basic needs at or below 70% of the salary.
 - **Member 4:** offer a loan only as an extra choice, check `canTakeLoan`, and show the reason when it is unavailable.
 - **Member 5:** use section 8 for the charts and the report. Include a "no goal set" version of the goal display. Tell Member 3 if you need another figure.
