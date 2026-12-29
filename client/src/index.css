@@ -1,0 +1,68 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/baloo-2';
+@import '@fontsource-variable/nunito';
+
+/* Pawket theme: a cosy, hand-inked storybook room. Use these names (bg-paper, text-ink...) and
+   never raw colours, so the whole game can be restyled from here. */
+@theme {
+  --font-display: 'Baloo 2 Variable', ui-rounded, system-ui, sans-serif;
+  --font-body: 'Nunito Variable', system-ui, sans-serif;
+
+  --color-page: #f6e6cc;
+  --color-paper: #fffaf0;
+  --color-sand: #f0e0bf;
+  --color-line: #c9a57a;
+  --color-ink: #3a2a1e;
+  --color-ink-soft: #6b5644;
+
+  --color-leaf: #24573f;
+  --color-leaf-dark: #183d2c;
+  --color-leaf-soft: #dcebd9;
+  --color-marigold: #f5b041;
+  --color-marigold-soft: #fdE8bd;
+
+  /* Status: always shown with an icon and words, never colour alone. */
+  --color-good: #1d6b3c;
+  --color-good-soft: #dcefdc;
+  --color-warn: #8a4b00;
+  --color-warn-soft: #fde6c3;
+  --color-bad: #a3281f;
+  --color-bad-soft: #fbdcd5;
+
+  --radius-card: 1.5rem;
+  --shadow-card: 0 3px 0 var(--color-line);
+}
+
+@layer base {
+  body {
+    background: var(--color-page);
+    color: var(--color-ink);
+    font-family: var(--font-body);
+    min-height: 100dvh;
+  }
+  h1, h2, h3 {
+    font-family: var(--font-display);
+    line-height: 1.15;
+    text-wrap: balance;
+  }
+  button:not(:disabled) { cursor: pointer; }
+  :focus-visible {
+    outline: 3px solid var(--color-leaf);
+    outline-offset: 3px;
+    border-radius: 0.5rem;
+  }
+}
+
+@keyframes rise-in {
+  from { opacity: 0; transform: translateY(12px); }
+}
+.rise-in { animation: rise-in 420ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
