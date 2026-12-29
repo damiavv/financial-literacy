@@ -4,9 +4,9 @@
 **Status:** draft for team feedback. Nothing here is a team decision yet.
 **Read with:** `CLAUDE.md` (Game loop, Effects, Preventing stuck players), `docs/member3-interface.md` (savings and loans) and `docs/member3-pet-rules.md` (pet stats, sickness event).
 
-This file lists the 20 life events, their choices, effects and lessons, and how an event is picked. The events API and admin screen will be planned in a later version of this file.
+This file lists the 20 life events, their choices, effects and lessons, how an event is picked, the events API, the admin rules, the end-of-month result screen and the tests.
 
-**Every amount and stat change is a `TODO: placeholder`.** Salary and prices are still open (Member 2). Amounts are sized for an example salary of RM1,000 a month, the same example Member 3 uses, so they can be scaled once the salary is decided. In the seed data file every amount is stored in whole sen (RM80 = 8000).
+**Every amount and stat change is a `TODO: placeholder`.** Amounts are sized for Damia's placeholder salary of RM1,000 a month (food RM70, soap RM35, toy RM30), so they can be rescaled if those change. Unspent Needs and Wants money carries over to the next month (Damia), so events can be paid from it. In the seed data file every amount is stored in whole sen (RM80 = 8000).
 
 **Wording is a draft in English.** Target age group and language are still open decisions, so the text may change.
 
@@ -29,6 +29,29 @@ This file lists the 20 life events, their choices, effects and lessons, and how 
 | Needs or Wants | Number change: needs or wants −cost |
 | Loan | Member 3's `takeLoan` ("take loan" record action: the borrowed amount goes into Needs), then needs −cost to pay the bill. The player sees the total owed, for example "RM88 repaid over 3 months" |
 | Bonus | Number change: unallocated +amount |
+
+### How a choice is stored
+
+Each choice's effects are stored as a JSON list in `event_choices.effects` (`docs/database.md`). Example for "Borrow to pay the vet":
+
+```json
+[
+  {"action": "take_loan", "amount_sen": 8000, "reason": "Borrowed for the vet"},
+  {"target": "needs", "change": -8000, "reason": "Paid the vet"},
+  {"target": "health", "change": -10, "reason": "Treated early, so only a little health lost"}
+]
+```
+
+When the player chooses, the server calls Member 3's `takeLoan` for the `take_loan` item, so the fee and repayments always follow the current finance rules.
+
+**Whether a choice is available is worked out from its effects**, so no extra column is needed:
+
+| The effects contain | The choice is available only if |
+|---|---|
+| A minus change on Savings | Savings covers it (`canAffordFromSavings`) |
+| A minus change on Needs or Wants, with no loan | That balance covers it |
+| `take_loan` | `canTakeLoan` allows it |
+| None of these | Always (this is a free choice) |
 
 ---
 
@@ -246,21 +269,118 @@ Plain server functions: no database or HTTP inside.
 | pickEvent(events, history, random) | the event for this month |
 | getChoiceOptions(state, event) | each choice, whether it is available, and the reason if not |
 | resolveChoice(state, event, choiceId) | the list of effects, the result text and the lesson; refused if the choice is unavailable |
-| validateEvent(event) | for the admin screen: exactly three choices, at least one free and always-available choice, amounts and stat changes within limits, all text present |
+| validateEvent(event) | for the admin screen: every rule in section 6, with a clear message for each problem |
 
-## 5. Questions for the team
+## 5. Events API
 
-1. **Member 1, schema:** each choice needs a payment type (none, savings, needs, wants, loan), a cost, a list of effects, a result text and a lesson. Can `event_choices` store this? I'd suggest the effects as a JSON column validated by the server, or a separate `event_choice_effects` table. Your call.
-2. **Member 1, the update function:** a loan choice adds money to Needs and then takes the cost from Needs in the same list. Please check the "never below 0" rule against the result of the whole list, not after each effect, or the order must stay loan first.
-3. **Member 1, deleting events:** `event_history` points to events. Should an admin "delete" switch an event off instead, so history stays correct?
-4. **Member 3:** the sickness event uses your sizes. The other health changes (−5 to −20) are mine; please check they fit your recovery rules.
-5. **Member 3:** E12 uses a loan for a want ("buy now, pay later"). Your rules say the loan money goes into Needs. Is that fine for this one event, or should I drop it?
-6. **Member 2:** E09 and E04 pay from Needs and Wants left over after Care. Do leftover Needs and Wants carry into the next month?
-7. **Everyone:** target age group and language, which affect the wording.
+Every route checks that the player is logged in and owns the game, validates the input on the server, and returns clear errors. A request in the wrong step is refused with the reason.
 
-## 6. What others need to do
+| Method and path | What it does |
+|---|---|
+| `GET /api/games/:gameId/event` | This month's event and its three choices, each with "available" and the reason if not. Only in the `event` step |
+| `POST /api/games/:gameId/event/choose` | Body: `choiceId`. Checks the choice belongs to this month's event and is still available, then sends its effects to Member 1's update function, saves the choice in `event_history`, and moves to `result`, all in one transaction. A second click is refused because the step is already `result` |
+| `GET /api/games/:gameId/result` | Everything the result screen needs (section 7). Only in the `result` step |
 
-- **Member 1:** answer questions 1-3; load the seed data file in the seed script.
-- **Member 3:** answer questions 4-5.
-- **Member 2:** answer question 6; once salary is set, I'll rescale the amounts.
-- **Member 5:** the event screen needs a way to show an unavailable choice with its reason (not by colour alone), and the result screen needs stat and money changes with their reasons.
+**Admin routes.** Only users with the admin role; players get "not allowed".
+
+| Method and path | What it does |
+|---|---|
+| `GET /api/admin/events` | All events, including inactive ones, with their category and whether they have been used in a game |
+| `GET /api/admin/events/:eventId` | One event with its three choices |
+| `POST /api/admin/events` | Creates an event and its three choices together. Refused if `validateEvent` finds any problem |
+| `PUT /api/admin/events/:eventId` | Updates an event and its choices together, or switches it on or off. Same checks as creating |
+| `DELETE /api/admin/events/:eventId` | Deletes an event never used in a game. A used event is switched off instead, as `docs/database.md` says |
+
+Picking the event is not a route: Member 1 calls `pickEvent` when Care week 4 ends.
+
+## 6. Admin rules (what `validateEvent` checks)
+
+Admin text is untrusted: it is saved as plain text and React shows it as text, never as HTML. All limits are `TODO: placeholder`.
+
+**The event**
+- Title 1-60 characters, description 1-300 characters.
+- Category is one of `pet_emergency`, `player_expense`, `temptation` or `bonus`.
+- Exactly three choices, in positions 1-3.
+
+**Each choice**
+- Label 1-60 characters; result text and lesson 1-200 characters each.
+- 1-6 effects, each with a reason of 1-120 characters.
+- A number change targets one of `unallocated`, `needs`, `wants`, `savings`, `hunger`, `cleanliness`, `happiness` or `health`. The change is a whole number and not 0.
+- `unallocated` can only go up (bonuses). Events happen after budgeting, so there is never unallocated money to take.
+- Money changes are between −RM1,000 and +RM500; stat changes are between −60 and +30.
+- The only record action allowed is `take_loan`, with an amount above 0, followed by a minus change on Needs of the same amount. The other record actions belong to other modules or the server.
+
+**The whole event**
+- At least one choice is free: no minus change on money and no loan. This is the always-available choice `CLAUDE.md` requires.
+
+If anything fails, the response lists every problem with the field it belongs to, so the admin screen can show them all at once.
+
+**Editing keeps the same choice rows.** When an admin updates an event, the server updates its three `event_choices` rows in place, matched by position. It never deletes them and creates new ones, because `event_history.choice_id` points to those rows. Replacing them would be refused by the database, or would break the history of past games. The admin can change a choice's text and effects, but not add or remove choices.
+
+## 7. End-of-month result screen
+
+Shown in the `result` step, built with Member 5's components. It reads what the server saved, so refreshing shows the same thing.
+
+1. **The event and the choice made**, with the result text.
+2. **Money changes this month**, each with its reason, for example "−RM80 Savings: paid the vet". Includes any loan taken and the investment updates that run after the event. Read from `transactions`.
+3. **Pet changes**, each with its reason, for example "−10 health: treated early". Read from `stat_changes`.
+4. **Your tiger now:** its state and list of problems, from Member 3's `getPetState`.
+5. **Savings goal reached**, if it happened this month.
+6. **The lesson**, shown last and clearly.
+7. **A "Next month" button.** After every 12th month it leads to the yearly report (Member 5) instead.
+
+Every change shows a + or − sign and words, not only a colour, for accessibility.
+
+## 8. Tests
+
+| Situation | Expected result |
+|---|---|
+| 20 events, 20 months | Each event appears once |
+| Month 21 | A new round starts; any event can appear |
+| An event switched off | Never picked |
+| Refresh in the `event` step | Same event |
+| Savings RM50, vet costs RM80 | "Pay from savings" unavailable, with the reason |
+| Loans already at the 30% limit | Loan choice unavailable, with the reason |
+| No money at all | The free choice is still available |
+| Choose "Pay the vet from savings" | Savings −RM80, health −10 |
+| Choose "Borrow to pay the vet" | One new loan owing RM88; Needs unchanged overall |
+| Choose a bonus | Unallocated goes up by the bonus |
+| Send an unavailable choice to the API | Refused; nothing changes |
+| Choose twice (double click) | Second request refused; effects applied once |
+| A choice from a different event | Refused |
+| Another player's game | Refused |
+| A player calls an admin route | Refused |
+| Admin saves an event with no free choice | Rejected with the reason |
+| Admin saves an event with two choices | Rejected |
+| Admin text containing `<script>` | Saved and shown as plain text |
+| Admin deletes a used event | Switched off, history kept |
+| Admin deletes an unused event | Deleted |
+| Admin edits a used event's choices | Same three choice rows, with new text; past history still shows the right choice |
+| All 20 seed events | Pass `validateEvent` |
+
+## 9. Questions for the team
+
+**Damia (Member 1)**
+
+1. **Answer to your question 3 in `docs/database.md`:** yes, the JSON effects list covers every event, including loans (as a `take_loan` item) and bonuses (unallocated +). Availability can be worked out from the effects (section 1). One thing is missing: `event_choices` needs a **result text** column (for example "Treated early, so your tiger bounces back fast"), separate from the label and the lesson.
+2. **Update function:** a loan choice adds money to Needs and then takes the cost from Needs in the same list. Please check "never below 0" after the whole list, or keep the loan first.
+3. **Editing a used event:** if an admin changes a choice's text, old history will show the new text. Is that acceptable for v1?
+4. **Who writes the `stat_changes` rows?** You decided the update function writes `transactions`. I assume it writes `stat_changes` too; the result screen reads both.
+
+**Member 3**
+
+5. The sickness event uses your sizes. The other health changes (−5 to −20) are mine; please check they fit your recovery rules.
+6. E12 uses a loan for a want ("buy now, pay later"), and your rules put loan money into Needs. Is that fine for this one event, or should I drop it?
+
+**Team**
+
+7. Target age group and language, which affect the wording.
+
+**Answered by Damia (2026-12-29):** unspent Needs and Wants money carries over; Member 1 builds the "Next month" route behind the result screen's button; the update function writes `transactions`; placeholder salary RM1,000.
+
+## 10. What others need to do
+
+- **Member 1:** answer questions 1-4; add a result text column to `event_choices`; load the seed data file in the seed script; call `pickEvent` when Care week 4 ends; the "Next month" route.
+- **Member 2:** tell me if the salary or prices change, so I can rescale the amounts; the admin role from login.
+- **Member 3:** answer questions 5-6; `canAffordFromSavings`, `canTakeLoan` and `takeLoan`; `getPetState` for the result screen.
+- **Member 5:** a way to show an unavailable choice with its reason (not by colour alone), and components for money and stat changes with their reasons.
