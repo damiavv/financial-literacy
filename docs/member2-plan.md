@@ -21,8 +21,22 @@ All amounts are stored as whole sen (RM80 = 8000). Salary, prices and item effec
 - Users can manage their own account.
 - Passwords and hashes are never logged, returned or sent.
 
-- Players can reset a forgotten password. The method is still open (section 9).
+- Players log in with a username and password. Registration also asks for a real email address, used only for resetting a forgotten password.
+- A player who forgets their password can ask for a reset link by email.
 - Registering always creates a player. The server ignores any role sent by the client. The seed script creates the first admin, with the password from an environment variable.
+
+**Forgotten password (steps proposed)**
+
+1. The player enters their email. The server always answers "If this email is registered, we've sent a link", and takes about the same time either way.
+2. If the account exists, the server emails a link with a long random token. Only a hash of the token is stored.
+3. The link works once and expires after 30 minutes. Asking for a new link cancels the old one.
+4. Setting a new password follows the normal password rules and ends all of that user's sessions.
+
+- At most 3 requests per hour for each email address and for each IP address, so nobody can flood an inbox or use up the daily email limit.
+- The link is built from the site address in an environment variable, never from the request.
+- Emails are sent with Brevo (free plan: 300 a day). We have no domain name, so Brevo replaces our sender address with its own and emails may land in spam. Test early with Gmail and student addresses, and tell the player to check their spam folder.
+- If the email service fails, the server logs the error without the address or the link.
+- Changing the email or password on the account page asks for the current password first.
 
 **Details (proposed)**
 
@@ -101,6 +115,8 @@ Every route validates its input on the server. Every game route also checks that
 | `POST /api/auth/register` | Creates a player account |
 | `POST /api/auth/login` | Logs in and starts a session |
 | `POST /api/auth/logout` | Ends the session on the server |
+| `POST /api/auth/forgot-password` | Sends a reset link if the email is registered. Always gives the same answer |
+| `POST /api/auth/reset-password` | Sets a new password using the token from the link |
 | `GET /api/account` | Shows the user's own account, never the password hash |
 | `PUT /api/account` | Updates the user's own account |
 | `DELETE /api/account` | Deletes the user's own account |
@@ -122,6 +138,11 @@ Ending a week of Care is Member 3's route (`care/end-week`), not this module's.
 | Login after 5 failures in 15 minutes | Blocked |
 | Successful login after 4 failures | Count resets |
 | Using the old session after logout | Refused |
+| Registering an email that is already used, in any letter case | Rejected |
+| Forgot password, with a registered or unregistered email | Same message; an email is sent only to the registered one |
+| Reset link used twice, expired, or replaced by a newer one | Refused |
+| Password reset | New password works, old one does not, and old sessions are refused |
+| Too many reset requests | No more emails are sent |
 | Opening another player's game | Refused |
 | Salary RM1,000, repayment RM100 | Unallocated is RM900 |
 | Salary RM1,000, last month's bonus RM100, no loan | Unallocated is RM1,100 |
@@ -153,11 +174,12 @@ Ending a week of Care is Member 3's route (`care/end-week`), not this module's.
 | What are the salary and item prices? | Placeholders: salary RM1,000, food RM70, soap RM35, toy RM30 |
 | Does unspent Needs and Wants money carry over? | Yes |
 | How long before a session times out? | 2 hours without activity |
+| Which email service sends the reset link? | Brevo, through its HTTPS API. Member 1 owns the account and the API key |
+| Username or email? | Log in with a username. A real email address is also needed, for the reset link |
 
 ## 9. Still open
 
-1. Do players log in with a username or an email address, and how do they reset a forgotten password? (Member 1)
-2. Do the placeholder salary and prices feel right in play? (Team)
+1. Do the placeholder salary and prices feel right in play? (Team)
 
 ## 10. What others need from this module
 

@@ -88,7 +88,7 @@ Stored in the database and owned by the server. Do not rename or restructure it 
   - **Unallocated, Needs, Wants and Savings:** one number each, never below 0. Any change that would cause this is rejected, and the player is told why.
   - **Investments:** a list. Each has an id, option, amount invested, current value, month started, status (active/sold), month sold and sale value.
   - **Debt:** a list of loans. Each has an id, amount borrowed, amount owed, monthly repayment, month taken, reason and status (active/paid).
-- **Progress:** current month, current step, current week of Care, this month's event, savings goal (target amount, empty if none; reached yes/no; month reached), event history, monthly history (for charts and the report)
+- **Progress:** current month, current step, current week of Care, this month's event, savings goals (a list; each has a target amount, month set and month reached, which is empty until it is reached; at most one unreached goal at a time), event history, monthly history (for charts and the report)
 
 **Money format:** store every amount as whole sen (RM80 = 8000) to avoid rounding errors, and display it as RM.
 
@@ -108,9 +108,9 @@ Modules return a list of effects and never edit another module's values directly
 | Buy investment | Deducts from Savings and creates the holding |
 | Sell investment | Marks the holding as sold and puts its current value into Savings |
 | Update investment value | Changes a holding's current value. Server only, once per month for each active holding; clients cannot send it |
-| Reach goal | Records the month and gives the reward, once only. Triggered automatically by the update function |
+| Reach goal | Records the month and gives the reward, once per goal. Triggered automatically by the update function |
 
-One shared server-side update function validates the whole list, then applies all of it or none of it in one database transaction. It keeps pet stats between 0 and 100. It also writes the `transactions` rows, so the money and its history always match; modules never write them. After every update it checks the savings goal, and triggers "reach goal" when savings meet the target. The goal stays reached even if savings later drop.
+One shared server-side update function validates the whole list, then applies all of it or none of it in one database transaction. It keeps pet stats between 0 and 100. It also writes the `transactions` rows, so the money and its history always match; modules never write them. After every update it checks the savings goal, and triggers "reach goal" when savings meet the target. A goal stays reached even if savings later drop.
 
 ### Preventing stuck players
 
@@ -126,13 +126,16 @@ Accessed only through Drizzle ORM (`drizzle-orm/libsql` with `@libsql/client`). 
 - Environment variables choose which database to use. The code is the same for both.
 - Only Member 1 changes the schema. Others ask Member 1 for changes.
 
-Proposed tables, with relationships:
+Tables, with relationships (approved design: [docs/database.md](docs/database.md)):
 
 - `users` (role: player or admin)
 - `sessions` → users
-- `games` → users (includes unallocated, savings, the savings goal, and the current month, step and week)
+- `password_reset_tokens` → users
+- `games` → users (includes unallocated, savings, and the current month, step and week)
+- `savings_goals` → games (one row per goal)
 - `monthly_records` → games (one row per month, holding the monthly snapshot used by the charts and the report)
 - `transactions` → games, monthly_records (includes the week, for Care purchases)
+- `stat_changes` → games, monthly_records (every pet stat change, with its reason)
 - `loans` → games (one row per loan)
 - `investments` → games (one row per investment)
 - `events`, `event_choices` → events
@@ -148,7 +151,10 @@ Full CRUD: admins on events and choices; players create, read and delete their o
 - Hash and compare passwords asynchronously, so a login never blocks the server.
 - Passwords are limited to 72 bytes (UTF-8 bytes, not characters), because bcrypt ignores anything longer. Reject longer passwords on both client and server.
 - **Login rate limit (Member 2):** at most 5 failed attempts per 15 minutes for each combination of account and IP address. A successful login resets the count. Counts are kept in the server's memory, so a restart clears them.
-- Players can reset a forgotten password. The method is an [open decision](#open-decisions).
+- Players log in with a username and password. Registration also asks for a real email address, used only to reset a forgotten password.
+- **Forgotten password:** the player enters their email and gets a link to set a new password. The page always shows the same message, so it never reveals whether an email is registered. Details in `docs/member2-plan.md`.
+- Emails are private: never log them, show them to other users or put them in a public response, and never commit real ones, including in seed data and tests.
+- Send email through Brevo's HTTPS API, not SMTP: Render's free plan blocks SMTP ports. Member 1 owns the Brevo account. The API key is a secret.
 - Registering always creates a player. The seed script creates the first admin, with the password taken from an environment variable.
 - Failed logins always show the same generic message, so the response never reveals whether an account exists.
 - Behind Render's proxy, set Express `trust proxy` to the number of proxy hops (commonly 1 on Render), never `true`. After deploying, check that `req.ip` shows the real client IP.
@@ -168,7 +174,7 @@ Full CRUD: admins on events and choices; players create, read and delete their o
 - Main menu, instructions, pet home screen and game-over screen
 - Monthly salary, budget screen, and income and expense tracking
 - Pet care and a small item shop
-- Savings with one goal, simple investment options, loans and repayment
+- Savings with one goal at a time, simple investment options, loans and repayment
 - 20 life events, each with three choices, consequences and a short lesson
 - Admin screen to create, read, update and delete life events
 - Dashboard, progress charts, yearly and final financial reports, and player evaluation
@@ -246,6 +252,7 @@ Ask the user which member they are if it is unclear. Stay inside that member's a
 | Database | Drizzle ORM + `@libsql/client`: a local SQLite file for development, Turso in production |
 | Auth | bcrypt (cost 10 or higher), sessions stored in the database |
 | Charts | Recharts |
+| Email | Brevo HTTPS API (free plan), for password reset links only |
 | Tests | Vitest |
 | Hosting | Render free web service, serving the React frontend and Express API together |
 
@@ -292,7 +299,8 @@ Do not choose these silently. If a task depends on one, check [docs/changes.md](
 - [x] Investment options, returns and risks: see `docs/member3-interface.md`
 - [ ] How the final player evaluation is scored. Decided so far: it must count the pet's happiness and health
 - [ ] Who owns the Render and Turso accounts, the deployment and its secrets
-- [ ] Login with a username or an email address, and how a forgotten password is reset
+- [x] Login: username and password, with a reset link sent to the player's email. See [Security](#security)
+- [x] Email service: Brevo, with Member 1 as the account owner
 - [ ] Names of the people in roles 2-5
 
 ## Instructions for Claude Code

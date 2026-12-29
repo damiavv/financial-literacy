@@ -23,7 +23,7 @@ All wording below is an English placeholder, because the game's language is stil
 | Problems | Every current problem with an icon, text and what helps, for example "Hungry: buy food". Hidden when there are none |
 | Stat bars | Fullness, cleanliness, happiness and health, each with an icon, its name and its number |
 | Money | Needs, Wants and Savings. Also unallocated money, if there is any |
-| Savings goal | A progress bar, for example "RM600 of RM2,000". If no goal is set: "No goal yet", with a link to set one during the budget step |
+| Savings goal | A progress bar, for example "RM600 of RM2,000". If no goal is set: "No goal yet", with a link to set one during the budget step. After reaching a goal: "Goal reached!", with a link to set a new one |
 | Loans | Shown only if the player has a loan: total owed and the next repayment |
 | Main button | One large button for the next step (section 3) |
 | Links | Finance, Dashboard |

@@ -1,7 +1,7 @@
 # Pawket database design
 
 **Owner:** Member 1 (Damia)
-**Status:** draft, waiting for Damia's approval. The Drizzle schema file will be written from this.
+**Status:** approved by Damia on 2026-12-29. The Drizzle schema file will be written from this. Section 6 lists what other members still need to confirm.
 **Read with:** `CLAUDE.md` (Game state, Effects, Database)
 
 The database is SQLite in development and Turso in production, with the same tables in both. Only Member 1 changes the schema; ask Member 1 if your module needs something else.
@@ -13,8 +13,10 @@ The database is SQLite in development and Turso in production, with the same tab
 ```mermaid
 erDiagram
     users ||--o{ sessions : "logs in with"
+    users ||--o{ password_reset_tokens : requests
     users ||--o{ games : plays
     games ||--o{ monthly_records : "has one per month"
+    games ||--o{ savings_goals : "saves for"
     games ||--o{ loans : takes
     games ||--o{ investments : holds
     games ||--o{ event_history : meets
@@ -32,6 +34,7 @@ erDiagram
     users {
         integer id PK
         text username UK
+        text email UK
         text password_hash
         text role
         integer created_at
@@ -42,6 +45,14 @@ erDiagram
         text token_hash UK
         integer created_at
         integer expires_at
+    }
+    password_reset_tokens {
+        integer id PK
+        integer user_id FK
+        text token_hash UK
+        integer created_at
+        integer expires_at
+        integer used_at
     }
     games {
         integer id PK
@@ -57,10 +68,15 @@ erDiagram
         integer needs_sen
         integer wants_sen
         integer savings_sen
-        integer goal_target_sen
-        integer goal_reached_month
         integer created_at
         integer updated_at
+    }
+    savings_goals {
+        integer id PK
+        integer game_id FK
+        integer target_sen
+        integer month_set
+        integer month_reached
     }
     monthly_records {
         integer id PK
@@ -119,6 +135,7 @@ erDiagram
         integer position
         text label
         text effects
+        text result_text
         text lesson
     }
     event_history {
@@ -160,7 +177,7 @@ erDiagram
 - **Money** is whole sen, in columns ending in `_sen` (RM80 = 8000).
 - **Times** are Unix timestamps. **Yes/no** values are 0 or 1.
 - Columns are required unless marked *optional*.
-- **Deleting a user** deletes their sessions and games. **Deleting a game** deletes everything that belongs to it.
+- **Deleting a user** deletes their sessions, reset links and games. **Deleting a game** deletes everything that belongs to it.
 - Foreign key checks must be switched on. Test this at setup in both SQLite and Turso, because SQLite does not always enforce them by default.
 - The database checks the basic limits below as a safety net. The server still checks first, so the player gets a clear message.
 - Tables with a `game_id` or `user_id` have an index on it, so loading a game stays fast.
@@ -171,6 +188,7 @@ erDiagram
 | Column | Notes |
 |---|---|
 | username | Unique. Stored in lowercase, so "Ali" and "ali" cannot both register |
+| email | Unique, stored in lowercase. Used only to send a password reset link. Private: never shown to other users |
 | password_hash | bcrypt hash only. Never returned by the API |
 | role | `player` (default) or `admin`. The seed script creates the first admin |
 
@@ -179,6 +197,15 @@ erDiagram
 |---|---|
 | token_hash | A hash of the cookie's token, so a leaked database cannot be used to log in as someone |
 | expires_at | 2 hours after the last activity; each request moves it forward. Logging out deletes the row |
+
+### password_reset_tokens
+One row for each reset link sent.
+
+| Column | Notes |
+|---|---|
+| token_hash | A hash of the token in the link, so a leaked database cannot be used to reset passwords |
+| expires_at | 30 minutes after the link is created (proposed) |
+| used_at | *Optional.* Filled in when the link is used or replaced by a newer one, so it works only once |
 
 ### games
 One row per game: the current state.
@@ -190,10 +217,18 @@ One row per game: the current state.
 | current_week | 1-4 during `care`, empty in every other step |
 | hunger, cleanliness, happiness, health | 0-100 |
 | unallocated_sen, needs_sen, wants_sen, savings_sen | Never below 0 |
-| goal_target_sen | *Optional.* Empty if the player has no goal |
-| goal_reached_month | *Optional.* Empty until the goal is reached, so it also answers "reached yes/no" |
 
 Total investments and total debt are not stored here. They are calculated from the active rows in `investments` and `loans`.
+
+### savings_goals
+One row per goal. A player can have none.
+
+| Column | Notes |
+|---|---|
+| target_sen | Changing an unreached goal updates this row |
+| month_reached | *Optional.* Empty until the goal is reached, so it also answers "reached yes/no" |
+
+The database allows only one unreached goal per game. After reaching it, the player can set a new one. The ranges are in `docs/member3-interface.md`, section 3.
 
 ### monthly_records
 One row per game per month. It is created when the month starts, and the snapshot is filled in after the event choice. The snapshot columns are empty until then.
@@ -202,7 +237,7 @@ One row per game per month. It is created when the month starts, and the snapsho
 |---|---|
 | salary_sen to invested_sen | What came in and went out during the month |
 | savings_sen, investments_value_sen, debt_owed_sen | Balances at the end of the month. Net worth is calculated from these three |
-| goal_target_sen, goal_reached | *Optional target.* Kept each month because the player can change the goal. Goal percent is calculated |
+| goal_target_sen, goal_reached | *Optional target.* The goal that month, and whether it was reached that month. Kept because the goal can change. Goal percent is calculated |
 | hunger, cleanliness, happiness, health | Pet stats at the end of the month |
 | closed_at | When the snapshot was saved |
 
@@ -235,6 +270,7 @@ Three rows per event, in positions 1-3.
 | Column | Notes |
 |---|---|
 | effects | JSON list of effects, for example `[{"target":"savings","change":-8000,"reason":"Paid the vet from savings"}]` |
+| result_text | What happened after this choice, shown on the result screen |
 | lesson | The short financial tip shown on the result screen |
 
 The database cannot check that an event has exactly three choices, or that one is free and always available. The server must check both, and every effect, whenever an admin saves an event.
@@ -264,7 +300,7 @@ Every money change, with its reason. Only the update function writes these rows.
 Moving money makes one row for each side. Investing RM50, for example, is −5000 on `savings` and +5000 on `investments`. Adding up a game's rows for one target must therefore give its current balance, which makes a good test.
 
 ### stat_changes
-Every pet stat change, with its reason. **This table is new; it is not in the list in `CLAUDE.md`.** Without it, refreshing the result screen would lose the explanation of why the pet changed (design rule 3).
+Every pet stat change, with its reason. Without this table, refreshing the result screen would lose the explanation of why the pet changed (design rule 3).
 
 | Column | Notes |
 |---|---|
@@ -288,7 +324,6 @@ Every pet stat change, with its reason. **This table is new; it is not in the li
 
 ## 6. To confirm
 
-1. **Damia:** can a player set a new savings goal after reaching one? This design allows one goal per game. More than one needs a `savings_goals` table.
-2. **Damia:** do players register with a username only? This draft does not store email addresses, because the game does not need them.
-3. **Member 4:** does the JSON effects list cover every event, including loans and bonuses?
-4. **Members 3 and 5:** do `monthly_records` and `transactions` cover every chart and report figure?
+1. **Member 2:** do the reset link rules in `docs/member2-plan.md` fit `password_reset_tokens`?
+2. **Member 4:** does the JSON effects list cover every event, including loans and bonuses?
+3. **Members 3 and 5:** do `monthly_records` and `transactions` cover every chart and report figure?
