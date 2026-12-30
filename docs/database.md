@@ -1,7 +1,7 @@
 # Pawket database design
 
 **Owner:** Member 1 (Damia)
-**Status:** approved by Damia on 2026-12-29. The Drizzle schema file will be written from this. Section 6 lists what other members still need to confirm.
+**Status:** approved by Damia on 2026-12-29. The Drizzle schema is `server/src/db/schema.js`, and migrations are in `server/drizzle/`. Change this file and the schema together. Section 6 lists what other members still need to confirm.
 **Read with:** `CLAUDE.md` (Game state, Effects, Database)
 
 The database is SQLite in development and Turso in production, with the same tables in both. Only Member 1 changes the schema; ask Member 1 if your module needs something else.
@@ -88,6 +88,7 @@ erDiagram
         integer spent_wants_sen
         integer added_savings_sen
         integer invested_sen
+        integer unallocated_sen
         integer savings_sen
         integer investments_value_sen
         integer debt_owed_sen
@@ -237,6 +238,7 @@ One row per game per month. It is created when the month starts, and the snapsho
 |---|---|
 | salary_sen to invested_sen | What came in and went out during the month |
 | savings_sen, investments_value_sen, debt_owed_sen | Balances at the end of the month. Net worth is calculated from these three |
+| unallocated_sen | Money not budgeted yet at the end of the month, such as an event bonus. Reports must count it |
 | goal_target_sen, goal_reached | *Optional target.* The goal that month, and whether it was reached that month. Kept because the goal can change. Goal percent is calculated |
 | hunger, cleanliness, happiness, health | Pet stats at the end of the month |
 | closed_at | When the snapshot was saved |

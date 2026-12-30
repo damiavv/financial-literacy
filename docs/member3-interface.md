@@ -121,7 +121,7 @@ Buying an investment is part of Member 2's budget submission, so Member 2's budg
 
 Taken at the end of each month, after the life event and the investment updates:
 
-month, salary received, repayment paid, spent on Needs, spent on Wants, added to Savings, invested, savings balance, investments value, debt owed, net worth (savings + investments value − debt owed), goal percent (empty if no goal is set), goal reached, and the pet stats.
+month, salary received, repayment paid, spent on Needs, spent on Wants, added to Savings, invested, savings balance, unallocated balance, investments value, debt owed, net worth (savings + investments value − debt owed), goal percent (empty if no goal is set), goal reached, and the pet stats.
 
 Stored in `monthly_records`, one row per month (decided by Member 1).
 

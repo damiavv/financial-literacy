@@ -1,0 +1,20 @@
+node_modules/
+dist/
+coverage/
+
+# Secrets: never commit these
+.env
+.env.*
+!.env.example
+
+# Local databases
+*.db
+*.db-*
+*.sqlite
+*.sqlite3
+
+# Personal Claude Code settings
+.claude/settings.local.json
+
+*.log
+.DS_Store

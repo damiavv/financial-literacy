@@ -1,0 +1,14 @@
+{
+  "name": "pawket",
+  "private": true,
+  "engines": { "node": ">=22.12" },
+  "scripts": {
+    "setup": "npm --prefix server ci --include=dev && npm --prefix client ci --include=dev",
+    "dev:server": "npm --prefix server run dev",
+    "dev:client": "npm --prefix client run dev",
+    "db:migrate": "npm --prefix server run db:migrate",
+    "test": "npm --prefix server test && npm --prefix client test",
+    "build": "npm run setup && npm --prefix client run build",
+    "start": "npm --prefix server run db:migrate && npm --prefix server start"
+  }
+}
