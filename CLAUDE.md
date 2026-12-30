@@ -261,7 +261,24 @@ Ask the user which member they are if it is unclear. Stay inside that member's a
 - The service spins down after 15 minutes without traffic and can take up to a minute to wake. Open the site before a demo to wake it.
 - Check the current Drizzle, Turso and Render docs before setup. Drizzle's newest Turso guide uses a beta driver; we use the stable `@libsql/client` route.
 
-Add the real install, run, test, build and deploy commands here after scaffolding.
+### Commands
+
+Run these from the main folder. Needs Node 22.12 or newer.
+
+| Task | Command |
+|---|---|
+| Install everything | `npm run setup` |
+| Create or update the database | `npm run db:migrate` |
+| Run the server (port 3000) | `npm run dev:server` |
+| Run the client, in a second terminal | `npm run dev:client` |
+| Run all tests | `npm test` |
+| Render build command | `npm run build` |
+| Render start command (also updates the database) | `npm start` |
+| Create a migration after a schema change (Member 1) | `npm --prefix server run db:generate` |
+
+- Development needs no settings: without a `server/.env` file, the server uses a local SQLite file. To change a setting, copy `server/.env.example` to `server/.env`.
+- Render needs `NODE_ENV=production`, `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN`. Its health check path is `/api/health`.
+- Add each module's routes in `server/src/app.js`. For a problem the player should see, throw `AppError` from `server/src/middleware/errors.js`.
 
 ## Code guidelines
 
