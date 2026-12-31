@@ -10,15 +10,15 @@
 
 ```js
 await db.transaction(async (tx) => {
-  const state = await loadGameState(tx, gameId);
+  const state = await loadOwnGameState(tx, req.params.gameId, req.user.id);
   // Check the step here, and work out the effects from the state.
-  const result = await applyEffects(tx, gameId, effects, { type: 'event' });
+  const result = await applyEffects(tx, state.id, effects, { type: 'event' });
   // Move the step here, in the same transaction.
   return result;
 });
 ```
 
-- **Check ownership first.** Neither function checks that the game belongs to the logged-in player.
+- **Load the game with `loadOwnGameState` in every route.** It refuses a wrong id and another player's game with the same "not found" message. `loadGameState` and `applyEffects` do not check who owns the game.
 - **Check the step inside the transaction.** This is what stops a double click from working twice.
 - **Inside the transaction, use only `tx`, never `db`.** Changes made with `db` are not undone when the transaction fails, and may be refused because the database is locked. Starting another `db.transaction` inside it waits forever.
 - If anything fails, the whole transaction is undone. Do not catch the error and carry on.
@@ -56,7 +56,7 @@ Never add a number change for money that a record action already moves. "Reach g
 
 ## 3. The game state
 
-`loadGameState` returns:
+`loadOwnGameState` and `loadGameState` return:
 
 | Field | Holds |
 |---|---|
@@ -67,6 +67,16 @@ Never add a number change for money that a record action already moves. "Reach g
 | `loans`, `investments`, `goals` | Every row, including paid loans, sold holdings and reached goals |
 
 For totals, use `totalDebt(state)` and `totalInvestments(state)` from `server/src/game/state.js`.
+
+### What the game routes send
+
+`server/src/routes/games.js` has `GET /api/games` (the player's games), `POST /api/games` (starts one), `GET /api/games/:gameId` and `DELETE /api/games/:gameId`. Each game is sent as `{ id, month, step, week, yearlyReportDue, stats, money }`. Still missing until Member 3's `getPetState` exists: `petState` and the list of problems. Add them in `toGameView` in `server/src/game/games.js`.
+
+**These routes are not switched on yet.** They need Member 2's login check: a middleware that sets `req.user` to `{ id, role }`, or refuses with status 401. Then add this line to `server/src/app.js`, before `apiNotFound`:
+
+```js
+app.use('/api/games', gameRoutes({ db, requireUser }));
+```
 
 ## 4. What it refuses
 
