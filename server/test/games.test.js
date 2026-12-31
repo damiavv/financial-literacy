@@ -1,0 +1,121 @@
+import { eq } from 'drizzle-orm';
+import express from 'express';
+import request from 'supertest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import * as s from '../src/db/schema.js';
+import { toGameView } from '../src/game/games.js';
+import { AppError, errorHandler } from '../src/middleware/errors.js';
+import { gameRoutes } from '../src/routes/games.js';
+import { addUser, createTestDatabase } from './helpers.js';
+
+let database;
+let db;
+let app;
+let ana;
+let ben;
+
+// Stands in for Member 2's login check.
+function requireUser(req, res, next) {
+  const id = Number(req.get('test-user'));
+  if (!id) throw new AppError(401, 'Please log in.');
+  req.user = { id, role: 'player' };
+  next();
+}
+
+beforeAll(async () => {
+  database = await createTestDatabase();
+  db = database.db;
+  app = express();
+  app.use(express.json());
+  app.use('/api/games', gameRoutes({ db, requireUser }));
+  app.use(errorHandler);
+});
+afterAll(() => database.close());
+beforeEach(async () => {
+  ana = await addUser(db);
+  ben = await addUser(db);
+});
+
+const send = (method, path, user) => request(app)[method](`/api/games${path}`).set('test-user', String(user?.id ?? ''));
+
+const newGame = {
+  id: expect.any(Number),
+  month: 1,
+  step: 'budget',
+  week: null,
+  yearlyReportDue: false,
+  stats: { hunger: 80, cleanliness: 80, happiness: 80, health: 90 },
+  money: { unallocated: 100000, needs: 0, wants: 0, savings: 0 },
+};
+
+describe('starting a game', () => {
+  it('starts month 1 with the salary, and records it once', async () => {
+    const response = await send('post', '', ana);
+    expect(response.status).toBe(201);
+    expect(response.body).toEqual(newGame);
+
+    const { id } = response.body;
+    expect((await send('get', `/${id}`, ana)).body).toEqual(response.body);
+    await send('get', `/${id}`, ana);
+    const history = await db.select().from(s.transactions).where(eq(s.transactions.gameId, id));
+    expect(history).toMatchObject([{ type: 'salary', target: 'unallocated', changeSen: 100000 }]);
+    expect(await db.select().from(s.monthlyRecords).where(eq(s.monthlyRecords.gameId, id))).toMatchObject([{ month: 1, closedAt: null }]);
+  });
+
+  it('ignores an owner, money or stats sent by the player', async () => {
+    const response = await send('post', '', ana).send({ userId: ben.id, unallocatedSen: 999999, money: { savings: 5 }, health: 1 });
+    expect(response.body).toEqual(newGame);
+    expect((await send('get', '', ben)).body).toEqual({ games: [] });
+  });
+});
+
+describe('listing games', () => {
+  it("shows only the player's own games, the last played first", async () => {
+    expect((await send('get', '', ana)).body).toEqual({ games: [] });
+    const first = (await send('post', '', ana)).body;
+    const second = (await send('post', '', ana)).body;
+    await send('post', '', ben);
+    await db.update(s.games).set({ updatedAt: new Date(Date.now() + 60_000) }).where(eq(s.games.id, first.id));
+    expect((await send('get', '', ana)).body).toEqual({ games: [first, second] });
+  });
+});
+
+describe('deleting a game', () => {
+  it('deletes the game and its history, and keeps the others', async () => {
+    const { id } = (await send('post', '', ana)).body;
+    const kept = (await send('post', '', ana)).body;
+    const response = await send('delete', `/${id}`, ana);
+    expect(response.status).toBe(204);
+    expect((await send('get', `/${id}`, ana)).status).toBe(404);
+    expect((await send('delete', `/${id}`, ana)).status).toBe(404);
+    expect(await db.select().from(s.transactions).where(eq(s.transactions.gameId, id))).toEqual([]);
+    expect((await send('get', '', ana)).body.games).toEqual([kept]);
+  });
+});
+
+describe('access', () => {
+  it("answers the same for another player's game, a missing game and a bad id", async () => {
+    const game = (await send('post', '', ana)).body;
+    for (const method of ['get', 'delete']) {
+      for (const id of [game.id, 999999, 0, -1, 1.5, 'abc', '1 or 1=1', '9'.repeat(30)]) {
+        const response = await send(method, `/${encodeURIComponent(id)}`, ben);
+        expect([response.status, response.body]).toEqual([404, { error: "We couldn't find that game." }]);
+      }
+    }
+    expect((await send('get', `/${game.id}`, ana)).body).toEqual(game);
+  });
+
+  it.each([['get', ''], ['post', ''], ['get', '/1'], ['delete', '/1']])('refuses %s %s without a login', async (method, path) => {
+    expect((await send(method, path)).status).toBe(401);
+  });
+});
+
+it.each([
+  [12, 'result', true],
+  [24, 'result', true],
+  [11, 'result', false],
+  [12, 'event', false],
+  [12, 'finished', false],
+])('month %i in the %s step: yearly report due is %s', (month, step, due) => {
+  expect(toGameView({ month, step }).yearlyReportDue).toBe(due);
+});
