@@ -302,7 +302,7 @@ Every money change, with its reason. Only the update function writes these rows.
 Moving money makes one row for each side. Investing RM50, for example, is −5000 on `savings` and +5000 on `investments`. Adding up a game's rows for one target must therefore give its current balance, which makes a good test.
 
 ### stat_changes
-Every pet stat change, with its reason. Without this table, refreshing the result screen would lose the explanation of why the pet changed (design rule 3).
+Every pet stat change, with its reason. Only the update function writes these rows. Without this table, refreshing the result screen would lose the explanation of why the pet changed (design rule 3).
 
 | Column | Notes |
 |---|---|

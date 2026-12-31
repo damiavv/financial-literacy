@@ -24,6 +24,8 @@ export function loadEnv(source = process.env) {
     port: wholeNumber('PORT', source.PORT, 3000, 65535),
     databaseUrl: source.TURSO_DATABASE_URL || LOCAL_DATABASE,
     databaseAuthToken: source.TURSO_AUTH_TOKEN || undefined,
+    brevoApiKey: source.BREVO_API_KEY || undefined,
+    emailFrom: source.EMAIL_FROM || undefined,
     trustProxyHops: wholeNumber('TRUST_PROXY_HOPS', source.TRUST_PROXY_HOPS, isProduction ? 1 : 0, 10),
   };
 }
