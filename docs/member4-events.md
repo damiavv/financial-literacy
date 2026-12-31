@@ -4,7 +4,7 @@
 **Status:** draft for team feedback. Nothing here is a team decision yet.
 **Read with:** `CLAUDE.md` (Game loop, Effects, Preventing stuck players), `docs/member3-interface.md` (savings and loans) and `docs/member3-pet-rules.md` (pet stats, sickness event).
 
-This file lists the 20 life events, their choices, effects and lessons, how an event is picked, the events API, the admin rules, the end-of-month result screen and the tests.
+This file lists the 20 life events, their choices, effects and lessons, how an event is picked, the events API, the admin rules, the end-of-month result screen, the tests, and a checklist of every Member 4 task (section 11).
 
 **Every amount and stat change is a `TODO: placeholder`.** Amounts are sized for Damia's placeholder salary of RM1,000 a month (food RM70, soap RM35, toy RM30), so they can be rescaled if those change. Unspent Needs and Wants money carries over to the next month (Damia), so events can be paid from it. In the seed data file every amount is stored in whole sen (RM80 = 8000).
 
@@ -362,7 +362,7 @@ Every change shows a + or − sign and words, not only a colour, for accessibili
 
 **Damia (Member 1)**
 
-1. **Answer to your question 3 in `docs/database.md`:** yes, the JSON effects list covers every event, including loans (as a `take_loan` item) and bonuses (unallocated +). Availability can be worked out from the effects (section 1). One thing is missing: `event_choices` needs a **result text** column (for example "Treated early, so your tiger bounces back fast"), separate from the label and the lesson.
+1. **Answer to your question 3 in `docs/database.md`:** yes, the JSON effects list covers every event, including loans (as a `take_loan` item) and bonuses (unallocated +). Availability can be worked out from the effects (section 1). One thing is missing: `event_choices` needs a **result text** column (for example "Treated early, so your tiger bounces back fast"), separate from the label and the lesson. **Answered by Damia (2026-12-29):** `result_text` added to `event_choices`.
 2. **Update function:** a loan choice adds money to Needs and then takes the cost from Needs in the same list. Please check "never below 0" after the whole list, or keep the loan first. **Answered by Damia (2026-12-30):** each effect is checked in order, so the loan must be listed first.
 3. **Editing a used event:** if an admin changes a choice's text, old history will show the new text. Is that acceptable for v1?
 4. **Who writes the `stat_changes` rows?** You decided the update function writes `transactions`. I assume it writes `stat_changes` too; the result screen reads both. **Answered by Damia (2026-12-30):** yes, it writes both.
@@ -384,3 +384,57 @@ Every change shows a + or − sign and words, not only a colour, for accessibili
 - **Member 2:** tell me if the salary or prices change, so I can rescale the amounts; the admin role from login.
 - **Member 3:** answer questions 5-6; `canAffordFromSavings`, `canTakeLoan` and `takeLoan`; `getPetState` for the result screen.
 - **Member 5:** a way to show an unavailable choice with its reason (not by colour alone), and components for money and stat changes with their reasons.
+
+## 11. Member 4 checklist
+
+Every Member 4 task, from `CLAUDE.md` (Team roles) and this file. Tick a box only after checking the work is in the repo. ⏳ marks a task that needs another member's work first.
+
+### A. Planning (docs)
+- [x] Draft of the 20 events: 5 pet emergencies, 5 player expenses, 5 temptations, 5 bonuses
+- [x] Three choices per event, each with effects, result text and a lesson
+- [x] At least one free, always-available choice in every event
+- [x] Plans for the events API, admin rules, result screen and tests
+- [x] Answer Damia's database question (JSON effects and `result_text`)
+- [x] Mark Damia's answers in section 9
+
+### B. Events data (code, on branch `feature/life-events`)
+- [ ] Data file with the 20 events, amounts in sen, in Damia's database format. Damia's seed script is waiting for it
+- [ ] All 20 events pass `validateEvent`
+
+### C. Rule functions (server, no database)
+- [ ] `pickEvent`: random, no repeats until every active event has appeared, then a new round
+- [ ] `validateEvent`: three choices, one free, text and amount limits, `take_loan` before the cost
+- [ ] `getChoiceOptions`: which choices are available, and why not ⏳ Member 3's `canAffordFromSavings` and `canTakeLoan`
+- [ ] `resolveChoice`: turn the chosen option into effects, converting `take_loan` with Member 3's `takeLoan` ⏳ Member 3
+
+### D. Events API (players)
+- [ ] `GET /api/games/:gameId/event`
+- [ ] `POST /api/games/:gameId/event/choose`, sending the effects to `applyEffects` and moving to `result`
+- [ ] `GET /api/games/:gameId/result`
+- [ ] Ownership, step and double-click checks ⏳ Member 2's login
+
+### E. Admin (event CRUD)
+- [ ] Admin API: list, read, create, update, delete (a used event is switched off) ⏳ Member 2's admin role
+- [ ] Editing updates the same three choice rows, never deletes and recreates them
+- [ ] Admin screen in the frontend, with Member 5's components
+- [ ] Admin text shown as plain text, never as HTML
+
+### F. Screens (frontend, with Member 5's components)
+- [ ] Event screen: three choices; an unavailable one shows its reason, not only a colour
+- [ ] End-of-month result screen: money and stat changes with reasons, the tiger's state, the lesson, and the "Next month" button
+
+### G. Tests (Vitest)
+- [ ] `pickEvent` and `validateEvent`
+- [ ] Choices: not enough savings, loan limit, free choice always available, bonus into unallocated
+- [ ] API: double click, another player's game, a player calling an admin route
+- [ ] Admin: event with no free choice rejected, `<script>` text shown as text
+
+### H. Waiting on others
+- [ ] Member 3: `canTakeLoan`, `takeLoan`, `canAffordFromSavings`, `getPetState`, and answers to questions 5-6
+- [ ] Member 2: login and the admin role
+- [ ] Damia: answer to question 3
+- [ ] Team: target age group and language, then update the wording
+
+### I. Every time work is handed in
+- [ ] One line in `docs/changes.md` for each pull request or docs push
+- [ ] Commit, push, open and merge the pull request yourself
