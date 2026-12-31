@@ -257,8 +257,11 @@ All bonus choices are free, so the free-choice rule is always met.
 - The server picks the month's event when Care week 4 ends, saves it on the game, and moves to the `event` step. Refreshing cannot change it.
 - **No repeats until every available event has appeared** (`CLAUDE.md`). The server picks at random from the available events not yet shown in this round of events. When none are left, a new round starts and all of them can appear again.
 - "Available" means the event exists and an admin has not switched it off. If an admin adds an event mid-game, it joins the current round.
-- *Suggestion:* when a new round starts, don't pick the event that ended the last round, so the player never sees the same event two months in a row.
+- A round ends as soon as every event that is active now has appeared in it. An event switched off mid-round no longer counts, so the round can end early.
+- *Suggestion, not built:* when a new round starts, don't pick the event that ended the last round, so the player never sees the same event two months in a row. Today this can happen about once in 20 round starts.
 - The random source is passed into the rule, so tests can fix the pick (as in Member 3's rules).
+- If no event is active, `pickEvent` throws an error, so the admin screen must not let an admin switch off the last active event.
+- Code: `server/src/events/pick.js`, tests in `server/test/pick-event.test.js`.
 
 ## 4. Rule functions (plan)
 
@@ -292,6 +295,11 @@ Every route checks that the player is logged in and owns the game, validates the
 | `DELETE /api/admin/events/:eventId` | Deletes an event never used in a game. A used event is switched off instead, as `docs/database.md` says |
 
 Picking the event is not a route: Member 1 calls `pickEvent` when Care week 4 ends.
+
+**Database functions behind the admin routes** are in `server/src/events/admin.js`: `listEvents`, `getEvent`, `createEvent`, `updateEvent` and `deleteEvent`. They do not check who is asking, so each admin route must check the admin role first. Also there:
+- `addEvents(db, EVENTS)` for the seed script: adds the 20 events from `server/src/data/events.js`, all or none.
+- `loadEventsForPicking(db)` gives `pickEvent` every event's `id` and `isActive`.
+- An invalid event throws `EventValidationError` (status 400). Its `problems` list holds every problem with its field, for the admin screen.
 
 ## 6. Admin rules (what `validateEvent` checks)
 
@@ -404,7 +412,7 @@ Every Member 4 task, from `CLAUDE.md` (Team roles) and this file. Tick a box onl
 - [x] All 20 events pass `validateEvent` (`server/test/events.test.js`)
 
 ### C. Rule functions (server, no database)
-- [ ] `pickEvent`: random, no repeats until every active event has appeared, then a new round
+- [x] `pickEvent`: random, no repeats until every active event has appeared, then a new round
 - [x] `validateEvent`: three choices, one free, text and amount limits, `take_loan` before the cost
 - [ ] `getChoiceOptions`: which choices are available, and why not ⏳ Member 3's `canAffordFromSavings` and `canTakeLoan`
 - [ ] `resolveChoice`: turn the chosen option into effects, converting `take_loan` with Member 3's `takeLoan` ⏳ Member 3
@@ -416,8 +424,10 @@ Every Member 4 task, from `CLAUDE.md` (Team roles) and this file. Tick a box onl
 - [ ] Ownership, step and double-click checks ⏳ Member 2's login
 
 ### E. Admin (event CRUD)
-- [ ] Admin API: list, read, create, update, delete (a used event is switched off) ⏳ Member 2's admin role
-- [ ] Editing updates the same three choice rows, never deletes and recreates them
+- [x] Database functions: list, read, create, update, delete (a used event is switched off), in `server/src/events/admin.js`
+- [ ] Admin API routes in front of them ⏳ Member 2's admin role
+- [x] Refuse to switch off or delete the last active event, so `pickEvent` always has one to pick
+- [x] Editing updates the same three choice rows, never deletes and recreates them
 - [ ] Admin screen in the frontend, with Member 5's components
 - [ ] Admin text shown as plain text, never as HTML
 
@@ -426,10 +436,11 @@ Every Member 4 task, from `CLAUDE.md` (Team roles) and this file. Tick a box onl
 - [ ] End-of-month result screen: money and stat changes with reasons, the tiger's state, the lesson, and the "Next month" button
 
 ### G. Tests (Vitest)
-- [ ] `pickEvent` and `validateEvent`
+- [x] `pickEvent` and `validateEvent`
 - [ ] Choices: not enough savings, loan limit, free choice always available, bonus into unallocated
 - [ ] API: double click, another player's game, a player calling an admin route
-- [ ] Admin: event with no free choice rejected, `<script>` text shown as text
+- [x] Admin database functions: event with no free choice rejected, text saved exactly as typed, history kept (`server/test/events-admin.test.js`)
+- [ ] Admin screen: `<script>` text shown as text
 
 ### H. Waiting on others
 - [ ] Member 3: `canTakeLoan`, `takeLoan`, `canAffordFromSavings`, `getPetState`, and answers to questions 5-6
