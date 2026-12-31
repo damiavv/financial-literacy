@@ -296,6 +296,11 @@ Every route checks that the player is logged in and owns the game, validates the
 
 Picking the event is not a route: Member 1 calls `pickEvent` when Care week 4 ends.
 
+**Database functions behind the admin routes** are in `server/src/events/admin.js`: `listEvents`, `getEvent`, `createEvent`, `updateEvent` and `deleteEvent`. They do not check who is asking, so each admin route must check the admin role first. Also there:
+- `addEvents(db, EVENTS)` for the seed script: adds the 20 events from `server/src/data/events.js`, all or none.
+- `loadEventsForPicking(db)` gives `pickEvent` every event's `id` and `isActive`.
+- An invalid event throws `EventValidationError` (status 400). Its `problems` list holds every problem with its field, for the admin screen.
+
 ## 6. Admin rules (what `validateEvent` checks)
 
 Admin text is untrusted: it is saved as plain text and React shows it as text, never as HTML. All limits are `TODO: placeholder`.
@@ -419,9 +424,10 @@ Every Member 4 task, from `CLAUDE.md` (Team roles) and this file. Tick a box onl
 - [ ] Ownership, step and double-click checks ⏳ Member 2's login
 
 ### E. Admin (event CRUD)
-- [ ] Admin API: list, read, create, update, delete (a used event is switched off) ⏳ Member 2's admin role
-- [ ] Refuse to switch off or delete the last active event, so `pickEvent` always has one to pick
-- [ ] Editing updates the same three choice rows, never deletes and recreates them
+- [x] Database functions: list, read, create, update, delete (a used event is switched off), in `server/src/events/admin.js`
+- [ ] Admin API routes in front of them ⏳ Member 2's admin role
+- [x] Refuse to switch off or delete the last active event, so `pickEvent` always has one to pick
+- [x] Editing updates the same three choice rows, never deletes and recreates them
 - [ ] Admin screen in the frontend, with Member 5's components
 - [ ] Admin text shown as plain text, never as HTML
 
@@ -433,7 +439,8 @@ Every Member 4 task, from `CLAUDE.md` (Team roles) and this file. Tick a box onl
 - [x] `pickEvent` and `validateEvent`
 - [ ] Choices: not enough savings, loan limit, free choice always available, bonus into unallocated
 - [ ] API: double click, another player's game, a player calling an admin route
-- [ ] Admin: event with no free choice rejected, `<script>` text shown as text
+- [x] Admin database functions: event with no free choice rejected, text saved exactly as typed, history kept (`server/test/events-admin.test.js`)
+- [ ] Admin screen: `<script>` text shown as text
 
 ### H. Waiting on others
 - [ ] Member 3: `canTakeLoan`, `takeLoan`, `canAffordFromSavings`, `getPetState`, and answers to questions 5-6
