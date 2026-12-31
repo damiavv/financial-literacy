@@ -284,7 +284,13 @@ Every route checks that the player is logged in and owns the game, validates the
 | `POST /api/games/:gameId/event/choose` | Body: `choiceId`. Checks the choice belongs to this month's event and is still available, then sends its effects to Member 1's update function, saves the choice in `event_history`, and moves to `result`, all in one transaction. A second click is refused because the step is already `result` |
 | `GET /api/games/:gameId/result` | Everything the result screen needs (section 7). Only in the `result` step |
 
-**Admin routes.** Only users with the admin role; players get "not allowed".
+**Admin routes.** Only users with the admin role; players get 403 "Only admins can manage life events.", and someone not logged in gets Member 2's 401. Built in `server/src/routes/admin-events.js` as `adminEventRoutes({ db, requireUser })`. A refused event (400) also sends `problems`, the list of every problem with its field.
+
+**Not switched on yet.** Like Damia's game routes, they need Member 2's login check, a middleware that sets `req.user` to `{ id, role }` or refuses with 401. Then add this line to `server/src/app.js`, before `apiNotFound`:
+
+```js
+app.use('/api/admin/events', adminEventRoutes({ db, requireUser }));
+```
 
 | Method and path | What it does |
 |---|---|
@@ -425,7 +431,8 @@ Every Member 4 task, from `CLAUDE.md` (Team roles) and this file. Tick a box onl
 
 ### E. Admin (event CRUD)
 - [x] Database functions: list, read, create, update, delete (a used event is switched off), in `server/src/events/admin.js`
-- [ ] Admin API routes in front of them ⏳ Member 2's admin role
+- [x] Admin API routes in front of them, in `server/src/routes/admin-events.js`
+- [ ] Switch the admin routes on in `server/src/app.js` ⏳ Member 2's login check (`requireUser`)
 - [x] Refuse to switch off or delete the last active event, so `pickEvent` always has one to pick
 - [x] Editing updates the same three choice rows, never deletes and recreates them
 - [ ] Admin screen in the frontend, with Member 5's components
@@ -438,7 +445,8 @@ Every Member 4 task, from `CLAUDE.md` (Team roles) and this file. Tick a box onl
 ### G. Tests (Vitest)
 - [x] `pickEvent` and `validateEvent`
 - [ ] Choices: not enough savings, loan limit, free choice always available, bonus into unallocated
-- [ ] API: double click, another player's game, a player calling an admin route
+- [x] Admin API: a player or someone not logged in is refused, problems listed, bad ids give "not found" (`server/test/admin-events-routes.test.js`)
+- [ ] Player API: double click, another player's game
 - [x] Admin database functions: event with no free choice rejected, text saved exactly as typed, history kept (`server/test/events-admin.test.js`)
 - [ ] Admin screen: `<script>` text shown as text
 
