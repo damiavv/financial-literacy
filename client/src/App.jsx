@@ -4,7 +4,9 @@ import Layout from './components/Layout.jsx';
 import { Button, Loading, Message } from './components/ui.jsx';
 import AdminEventForm from './screens/AdminEventForm.jsx';
 import AdminEvents from './screens/AdminEvents.jsx';
+import EventScreen from './screens/EventScreen.jsx';
 import GameOver from './screens/GameOver.jsx';
+import ResultScreen from './screens/ResultScreen.jsx';
 import Instructions from './screens/Instructions.jsx';
 import MainMenu from './screens/MainMenu.jsx';
 import StyleGuide from './screens/StyleGuide.jsx';
@@ -44,6 +46,8 @@ export default function App() {
           <Route path="reports/yearly" element={<YearlyReport />} />
           <Route path="reports/final" element={<FinalReport />} />
           <Route path="game-over" element={<GameOver />} />
+          <Route path="event" element={<EventScreen />} />
+          <Route path="result" element={<ResultScreen />} />
         </Route>
         <Route path="admin/events" element={<AdminEvents />} />
         <Route path="admin/events/new" element={<AdminEventForm />} />

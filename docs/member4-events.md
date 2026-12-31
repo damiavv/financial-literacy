@@ -349,6 +349,23 @@ Shown in the `result` step, built with Member 5's components. It reads what the 
 
 Every change shows a + or − sign and words, not only a colour, for accessibility.
 
+### Screens built (with sample data)
+
+The event screen (`/games/:gameId/event`) and the result screen (`/games/:gameId/result`) are in `client/src/screens/EventScreen.jsx` and `ResultScreen.jsx`. They call the routes through `client/src/lib/eventsApi.js`. Until the real routes exist, `npm run dev:sample` uses `client/src/sample/game-events.js`. That file shows the exact responses the screens expect, so the server routes must send the same shapes. All money is in sen.
+
+**`GET .../event`** → `{ month, petState, event: { title, description, category }, choices: [{ id, position, label, free, available, unavailableReason, note }] }`
+- `free`: true for a free choice; the screen marks it "Free".
+- `unavailableReason`: only when `available` is false, for example "You need RM80 in Savings for this. You have RM50."
+- `note`: optional extra detail for an available choice, for example "RM88 to repay over 3 months" for a loan (from Member 3's `takeLoan`).
+
+**`POST .../event/choose`** with `{ choiceId }` → the same as `GET .../result`.
+
+**`GET .../result`** → `{ month, event, choice: { label, resultText, lesson }, moneyChanges, statChanges, stats, money, petState, goalReached, yearlyReportDue }`
+- `moneyChanges` and `statChanges` are `[{ target, change, reason }]`, the shape Member 5's `ChangeList` takes. The update function returns money as `changeSen` and stats as `stat`, so the route renames them.
+- `money` is `{ unallocated, needs, wants, savings }`; `stats` is the four pet stats.
+
+**"Next month"** calls Member 1's `POST /api/games/:gameId/next-month`, then opens `/games/:gameId`. After every 12th month the button is replaced by a link to the yearly report.
+
 ## 8. Tests
 
 | Situation | Expected result |
@@ -442,8 +459,10 @@ Every Member 4 task, from `CLAUDE.md` (Team roles) and this file. Tick a box onl
 - [ ] A link to the admin screen for admins only ⏳ Member 2's login (the client needs to know the user's role)
 
 ### F. Screens (frontend, with Member 5's components)
-- [ ] Event screen: three choices; an unavailable one shows its reason, not only a colour
-- [ ] End-of-month result screen: money and stat changes with reasons, the tiger's state, the lesson, and the "Next month" button
+- [x] Event screen: three choices; an unavailable one shows its reason, not only a colour (with sample data)
+- [x] End-of-month result screen: money and stat changes with reasons, the tiger's state, the lesson, and the "Next month" button (with sample data)
+- [ ] Connect both screens to the real routes, and check them end to end ⏳ section D
+- [ ] Open the event screen when Care week 4 ends ⏳ Member 3's pet home screen
 
 ### G. Tests (Vitest)
 - [x] `pickEvent` and `validateEvent`
