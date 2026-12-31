@@ -2,6 +2,8 @@ import { lazy, Suspense } from 'react';
 import { Outlet, Route, Routes } from 'react-router';
 import Layout from './components/Layout.jsx';
 import { Button, Loading, Message } from './components/ui.jsx';
+import AdminEventForm from './screens/AdminEventForm.jsx';
+import AdminEvents from './screens/AdminEvents.jsx';
 import GameOver from './screens/GameOver.jsx';
 import Instructions from './screens/Instructions.jsx';
 import MainMenu from './screens/MainMenu.jsx';
@@ -43,6 +45,9 @@ export default function App() {
           <Route path="reports/final" element={<FinalReport />} />
           <Route path="game-over" element={<GameOver />} />
         </Route>
+        <Route path="admin/events" element={<AdminEvents />} />
+        <Route path="admin/events/new" element={<AdminEventForm />} />
+        <Route path="admin/events/:eventId" element={<AdminEventForm />} />
         <Route path="*" element={<Notice title="Page not found">That page isn't here. Head back to the menu.</Notice>} />
       </Route>
     </Routes>
