@@ -300,6 +300,8 @@ app.use('/api/admin/events', adminEventRoutes({ db, requireUser }));
 | `PUT /api/admin/events/:eventId` | Updates an event and its choices together, or switches it on or off. Same checks as creating |
 | `DELETE /api/admin/events/:eventId` | Deletes an event never used in a game. A used event is switched off instead, as `docs/database.md` says |
 
+**Admin screen.** `/admin/events` lists every event, with Edit, Switch on/off and Delete (which asks first). `/admin/events/new` and `/admin/events/:eventId` hold the form. Admins type money in RM (a minus for money going out); the form sends it in sen. The server's `problems` are listed at the top and the fields are marked. Calls go through `client/src/lib/adminApi.js`, not Member 5's `api.js`, because the admin screen needs the server's own 403 and 404 messages and the `problems` list. `npm run dev:sample` uses made-up events from `client/src/sample/admin-events.js`.
+
 Picking the event is not a route: Member 1 calls `pickEvent` when Care week 4 ends.
 
 **Database functions behind the admin routes** are in `server/src/events/admin.js`: `listEvents`, `getEvent`, `createEvent`, `updateEvent` and `deleteEvent`. They do not check who is asking, so each admin route must check the admin role first. Also there:
@@ -435,8 +437,9 @@ Every Member 4 task, from `CLAUDE.md` (Team roles) and this file. Tick a box onl
 - [ ] Switch the admin routes on in `server/src/app.js` ⏳ Member 2's login check (`requireUser`)
 - [x] Refuse to switch off or delete the last active event, so `pickEvent` always has one to pick
 - [x] Editing updates the same three choice rows, never deletes and recreates them
-- [ ] Admin screen in the frontend, with Member 5's components
-- [ ] Admin text shown as plain text, never as HTML
+- [x] Admin screen in the frontend, with Member 5's components: list at `/admin/events`, form at `/admin/events/new` and `/admin/events/:eventId` (`client/src/screens/AdminEvents.jsx`, `AdminEventForm.jsx`)
+- [x] Admin text shown as plain text, never as HTML
+- [ ] A link to the admin screen for admins only ⏳ Member 2's login (the client needs to know the user's role)
 
 ### F. Screens (frontend, with Member 5's components)
 - [ ] Event screen: three choices; an unavailable one shows its reason, not only a colour
@@ -448,7 +451,7 @@ Every Member 4 task, from `CLAUDE.md` (Team roles) and this file. Tick a box onl
 - [x] Admin API: a player or someone not logged in is refused, problems listed, bad ids give "not found" (`server/test/admin-events-routes.test.js`)
 - [ ] Player API: double click, another player's game
 - [x] Admin database functions: event with no free choice rejected, text saved exactly as typed, history kept (`server/test/events-admin.test.js`)
-- [ ] Admin screen: `<script>` text shown as text
+- [x] Admin screen: list, switch on/off, delete after asking, create, edit, problems shown, HTML shown as text (`client/src/test/admin.test.jsx`)
 
 ### H. Waiting on others
 - [ ] Member 3: `canTakeLoan`, `takeLoan`, `canAffordFromSavings`, `getPetState`, and answers to questions 5-6
