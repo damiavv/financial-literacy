@@ -170,7 +170,7 @@ Sizes from `docs/member3-pet-rules.md` section 5.
 
 | Choice | Pays from | Effects | Result and lesson |
 |---|---|---|---|
-| Buy now, pay later | Loan RM600 (RM660 owed) | happiness +15 | You have the new phone, and RM220 a month to repay for 3 months. *"Pay later" is still a loan, with fees on top.* |
+| Buy now, pay later | Loan RM600 (RM660 owed) | happiness +15 | You have the new phone, and repayments for the next 3 months. *"Pay later" is still a loan, with fees on top.* |
 | Pay in full from savings | Savings RM600 | happiness +15 | New phone, no debt, but much smaller savings. *Big buys are best planned for with a savings goal.* |
 | Keep your current phone **(free)** | — | — | It still works fine. *Wanting something new is normal; waiting is a choice too.* |
 
@@ -304,11 +304,13 @@ Admin text is untrusted: it is saved as plain text and React shows it as text, n
 
 **Each choice**
 - Label 1-60 characters; result text and lesson 1-200 characters each.
-- 1-6 effects, each with a reason of 1-120 characters.
+- 0-6 effects, each with a reason of 1-120 characters. A free choice can have no effects, for example "Kindly say no".
 - A number change targets one of `unallocated`, `needs`, `wants`, `savings`, `hunger`, `cleanliness`, `happiness` or `health`. The change is a whole number and not 0.
 - `unallocated` can only go up (bonuses). Events happen after budgeting, so there is never unallocated money to take.
 - Money changes are between −RM1,000 and +RM500; stat changes are between −60 and +30.
-- The only record action allowed is `take_loan`, with an amount above 0, followed by a minus change on Needs of the same amount. The other record actions belong to other modules or the server.
+- The only record action allowed is `take_loan`, stored as `{ action, amount_sen, reason }`, with an amount from 1 sen to RM1,000, followed by a minus change on Needs of the same amount. One loan per choice, and a loan choice cannot also take money from Wants or Savings. The other record actions belong to other modules or the server.
+
+The limits are in `server/src/config/events.js`, the check in `server/src/events/validate.js`, and the 20 events in `server/src/data/events.js`.
 
 **The whole event**
 - At least one choice is free: no minus change on money and no loan. This is the always-available choice `CLAUDE.md` requires.
@@ -398,12 +400,12 @@ Every Member 4 task, from `CLAUDE.md` (Team roles) and this file. Tick a box onl
 - [x] Mark Damia's answers in section 9
 
 ### B. Events data (code, on branch `feature/life-events`)
-- [ ] Data file with the 20 events, amounts in sen, in Damia's database format. Damia's seed script is waiting for it
-- [ ] All 20 events pass `validateEvent`
+- [x] Data file with the 20 events, amounts in sen, in Damia's database format: `server/src/data/events.js`. Damia's seed script still needs to load it
+- [x] All 20 events pass `validateEvent` (`server/test/events.test.js`)
 
 ### C. Rule functions (server, no database)
 - [ ] `pickEvent`: random, no repeats until every active event has appeared, then a new round
-- [ ] `validateEvent`: three choices, one free, text and amount limits, `take_loan` before the cost
+- [x] `validateEvent`: three choices, one free, text and amount limits, `take_loan` before the cost
 - [ ] `getChoiceOptions`: which choices are available, and why not ⏳ Member 3's `canAffordFromSavings` and `canTakeLoan`
 - [ ] `resolveChoice`: turn the chosen option into effects, converting `take_loan` with Member 3's `takeLoan` ⏳ Member 3
 
