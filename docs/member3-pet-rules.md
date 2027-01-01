@@ -102,15 +102,17 @@ Tested with a small simulation of sections 2 to 4, without events. "Normal care"
 
 ## 7. Rule functions
 
+Built in `server/src/pet/rules.js`, with the numbers in `server/src/config/pet.js` and tests in `server/test/pet-rules.test.js`.
+
 Plain server functions. The first two return number-change effects, each with a reason the player sees, such as "A week went by and your tiger got hungrier".
 
 | Function | Returns | Called by |
 |---|---|---|
 | applyWeeklyDrop(state) | effects on hunger, cleanliness and happiness | Member 1, when a week of Care ends |
 | checkHealth(state) | an effect on health, and on happiness if the pet is hungry or dirty | Member 1, right after each weekly drop |
-| getPetState(state) | one state, plus the list of current problems | Pet home screen, Member 5 |
+| getPetState(state) | `{ petState, problems }`: one state, plus the list of current problems (`sick`, `hungry`, `dirty`) | Pet home screen, Member 5 |
 
-The drop and the health check each run once per week, so refreshing the page cannot repeat them.
+`checkHealth` needs the state after the drop: apply the drop with `applyEffects`, then pass the state it returns to `checkHealth`. The drop and the health check each run once per week, so refreshing the page cannot repeat them.
 
 ## 8. What others need to do
 

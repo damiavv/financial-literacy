@@ -45,6 +45,8 @@ const newGame = {
   week: null,
   yearlyReportDue: false,
   stats: { hunger: 80, cleanliness: 80, happiness: 80, health: 90 },
+  petState: 'happy',
+  problems: [],
   money: { unallocated: 100000, needs: 0, wants: 0, savings: 0 },
 };
 
@@ -66,6 +68,16 @@ describe('starting a game', () => {
     const response = await send('post', '', ana).send({ userId: ben.id, unallocatedSen: 999999, money: { savings: 5 }, health: 1 });
     expect(response.body).toEqual(newGame);
     expect((await send('get', '', ben)).body).toEqual({ games: [] });
+  });
+});
+
+describe('the pet state', () => {
+  it('is sent with every problem when loading and listing games', async () => {
+    const { id } = (await send('post', '', ana)).body;
+    await db.update(s.games).set({ hunger: 30, cleanliness: 30 }).where(eq(s.games.id, id));
+    const pet = { petState: 'hungry', problems: ['hungry', 'dirty'] };
+    expect((await send('get', `/${id}`, ana)).body).toMatchObject(pet);
+    expect((await send('get', '', ana)).body.games).toMatchObject([pet]);
   });
 });
 
@@ -159,5 +171,5 @@ it.each([
   [12, 'event', false],
   [12, 'finished', false],
 ])('month %i in the %s step: yearly report due is %s', (month, step, due) => {
-  expect(toGameView({ month, step }).yearlyReportDue).toBe(due);
+  expect(toGameView({ month, step, stats: newGame.stats }).yearlyReportDue).toBe(due);
 });

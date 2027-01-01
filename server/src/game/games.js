@@ -3,16 +3,16 @@ import { MONTHLY_SALARY_SEN } from '../config/economy.js';
 import { STARTING_STATS } from '../config/pet.js';
 import { games, monthlyRecords } from '../db/schema.js';
 import { AppError } from '../middleware/errors.js';
+import { getPetState } from '../pet/rules.js';
 import { loadOwnGameState, readGameRow } from './state.js';
 import { applyEffects } from './update.js';
 
 const MONTHS_PER_REPORT = 12;
 
 // What the player's browser receives for a game.
-// Member 3's getPetState adds petState and the list of problems here.
 export function toGameView({ id, month, step, week, stats, money }) {
   const yearlyReportDue = step === 'result' && month % MONTHS_PER_REPORT === 0;
-  return { id, month, step, week, yearlyReportDue, stats, money };
+  return { id, month, step, week, yearlyReportDue, stats, ...getPetState({ stats }), money };
 }
 
 export async function createGame(db, userId) {
