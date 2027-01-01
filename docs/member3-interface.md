@@ -27,6 +27,7 @@ Game state fields, the effect format, record actions, the all-or-none update fun
 |---|---|
 | Who sets it | The player. It is optional: they are asked when the game starts and can choose "Skip for now" |
 | Allowed range for the first goal | 1 × to 3 × the monthly salary (`TODO: placeholder`, test in play) |
+| First goal with high savings | If savings are already too high for that range (above about RM2,667 with a RM1,000 salary), the range is 1 × to 3 × the monthly salary above current savings |
 | Setting it later | At the budget step, the player can set or change the goal until it is reached |
 | After reaching it | The player can set a new goal at the budget step. There is only ever one unreached goal at a time |
 | Range for later goals | 1 × to 3 × the monthly salary above the last reached target or the current savings, whichever is higher (`TODO: placeholder`) |

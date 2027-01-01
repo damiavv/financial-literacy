@@ -405,7 +405,7 @@ The event screen (`/games/:gameId/event`) and the result screen (`/games/:gameId
 **Member 3**
 
 5. The sickness event uses your sizes. The other health changes (−5 to −20) are mine; please check they fit your recovery rules.
-6. E12 uses a loan for a want ("buy now, pay later"), and your rules put loan money into Needs. Is that fine for this one event, or should I drop it?
+6. E12 uses a loan for a want ("buy now, pay later"), and your rules put loan money into Needs. Is that fine for this one event, or should I drop it? **Answered by Member 3 (2027-01-01):** yes, keep it. The loan goes into Needs and the cost comes out of Needs straight away, and it teaches what borrowing for a want costs.
 
 **Team**
 
