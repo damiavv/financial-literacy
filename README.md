@@ -38,7 +38,8 @@ The project is still being built. Last updated: 1 January 2027.
 | Registration, login, sessions and password reset | Built; no real reset email sent yet, which needs the Brevo key |
 | Monthly salary | Rule built; used once the next-month route exists |
 | Budget and pet shop | In progress |
-| Savings goals, loans, investments and pet rules | In progress |
+| Pet rules: weekly care, health check and pet states | Built on the server |
+| Savings goals, loans and investments | Rules built; routes and screen in progress |
 | Pet home screen | In progress |
 | Online version | Not deployed yet |
 
