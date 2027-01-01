@@ -87,22 +87,25 @@ These are made-up game values, simplified so a short game shows the difference b
 
 ## 6. Rule functions
 
-Plain server functions: no database or HTTP inside. Each one reads the state and returns effects or a value.
+Built in `server/src/finance/`, with the numbers in `server/src/config/finance.js` and tests in `server/test/finance-rules.test.js` and `finance-months.test.js`.
+
+Plain server functions: no database or HTTP inside. Each one reads the state and returns effects or a value. All amounts are in sen. A refused action throws an `AppError` with a message for the player.
 
 | Function | Returns | Called by |
 |---|---|---|
 | canAffordFromSavings(state, amount) | yes/no | Member 4 |
-| payFromSavings(state, amount, reason) | number-change effects | Member 4 |
-| canTakeLoan(state, amount) | yes/no, plus the reason if not | Member 4 |
-| takeLoan(state, amount, reason) | "take loan" record action | Member 4 |
-| getRepaymentDue(state) | sen, plus a per-loan breakdown | Member 2 (start of month), Member 5 |
-| repayLoans(state) | "repay loan" record actions | Member 2 (start of month) |
-| buyInvestment(state, option, amount) | "buy investment" record action | Member 2 (budget step) |
-| sellInvestment(state, investmentId) | "sell investment" record action, or a refusal with a reason | Finance API |
-| updateInvestments(state, random) | "update investment value" record actions | Member 1 (end of month) |
-| validateGoal(state, target) | allowed yes/no, plus the reason if not | Finance API, Member 1 (new game) |
-| getGoalProgress(state) | saved, target, percent, reached; or "no goal set" | Member 5, pet home screen |
-| getMonthlySnapshot(state) | see section 8 | Member 1 (end of month) |
+| payFromSavings(state, amount, reason) | one number-change effect | Member 4 |
+| canTakeLoan(state, amount) | `{ allowed, reason }` | Member 4 |
+| takeLoan(state, amount, reason) | one "take loan" record action. `details.amountOwedSen` is the total to repay | Member 4 |
+| getRepaymentDue(state) | `{ totalSen, loans: [{ loanId, amountSen, reason }] }` | Member 2 (start of month), Member 5 |
+| repayLoans(state) | a list of "repay loan" record actions | Member 2 (start of month) |
+| buyInvestment(state, option, amount) | one "buy investment" record action. Options: `steady`, `balanced`, `growth`. List it after the money goes into Savings | Member 2 (budget step) |
+| sellInvestment(state, investmentId) | one "sell investment" record action | Finance API |
+| updateInvestments(state, random) | a list of "update investment value" record actions | Member 1 (end of month) |
+| getGoalRange(state) | `{ minSen, maxSen }`, the targets allowed now | Finance API |
+| validateGoal(state, target) | `{ allowed, reason }` | Finance API, Member 1 (new game) |
+| getGoalProgress(state) | `{ target, saved, percent, reached, monthReached }`, or null if there is no goal | Member 5, pet home screen |
+| getMonthlySnapshot(state, transactions) | the snapshot columns of `monthly_records`; see section 8. `transactions` are this month's rows, read after the investment updates | Member 1 (end of month) |
 
 ## 7. Finance API
 
@@ -122,6 +125,8 @@ Buying an investment is part of Member 2's budget submission, so Member 2's budg
 Taken at the end of each month, after the life event and the investment updates:
 
 month, salary received, repayment paid, spent on Needs, spent on Wants, added to Savings, invested, savings balance, unallocated balance, investments value, debt owed, net worth (savings + investments value − debt owed), goal percent (empty if no goal is set), goal reached, and the pet stats.
+
+"Added to Savings" leaves out money moved on into an investment, as Member 5 asked, so the charts do not count it twice. Money from selling an investment is not counted as new saving.
 
 Stored in `monthly_records`, one row per month (decided by Member 1).
 
