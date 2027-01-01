@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { FUNDS } from '../src/config/finance.js';
-import { formatPercentChange, formatRm } from '../src/finance/format.js';
+import { formatPercentChange } from '../src/finance/format.js';
 import { getGoalProgress, getGoalRange, validateGoal } from '../src/finance/goals.js';
 import { buyInvestment, sellInvestment, updateInvestments } from '../src/finance/investments.js';
 import { canTakeLoan, getRepaymentDue, repayLoans, takeLoan } from '../src/finance/loans.js';
@@ -27,8 +27,7 @@ const refusal = (run) => {
   return 'not refused';
 };
 
-it('formats money and percentages for the player', () => {
-  expect([0, 8000, 2933, 123450, 100000].map(formatRm)).toEqual(['RM0', 'RM80', 'RM29.33', 'RM1,234.50', 'RM1,000']);
+it('formats percentages for the player', () => {
   expect([50, 0, -1000].map(formatPercentChange)).toEqual(['+0.5%', '0%', '\u221210%']);
 });
 

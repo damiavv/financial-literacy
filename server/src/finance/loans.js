@@ -3,7 +3,7 @@
 import { MONTHLY_SALARY_SEN } from '../config/economy.js';
 import { LOAN } from '../config/finance.js';
 import { AppError } from '../middleware/errors.js';
-import { formatRm } from './format.js';
+import { formatMoney } from '../lib/money.js';
 
 const MAX_REPAYMENT_SEN = Math.floor((MONTHLY_SALARY_SEN * LOAN.maxRepaymentPercentOfSalary) / 100);
 
@@ -26,7 +26,7 @@ export function canTakeLoan(state, amountSen) {
   if (repayments <= MAX_REPAYMENT_SEN) return { allowed: true, reason: null };
   return {
     allowed: false,
-    reason: `You would repay ${formatRm(repayments)} a month. The limit is ${formatRm(MAX_REPAYMENT_SEN)}, so you can still afford your tiger's needs.`,
+    reason: `You would repay ${formatMoney(repayments)} a month. The limit is ${formatMoney(MAX_REPAYMENT_SEN)}, so you can still afford your tiger's needs.`,
   };
 }
 

@@ -3,6 +3,7 @@
 // saved: refreshing the page resets it.
 import { ApiError } from '../lib/api.js';
 import { endSampleWeek, petStateOf, problemsOf, startSampleCare } from './care.js';
+import { describeSampleFinance, sellSampleHolding, setSampleGoal } from './finance.js';
 import { buildReport } from './report.js';
 
 const SALARY = 200_000; // TODO: placeholder, salary is Member 2's decision
@@ -101,7 +102,7 @@ function summary(game) {
 
 function finance(game) {
   const last = game.records.at(-1);
-  return {
+  return describeSampleFinance(game, {
     savings: last?.savingsBalance ?? 0,
     totalInvestments: last?.investmentsValue ?? 0,
     totalDebt: last?.debtOwed ?? 0,
@@ -109,7 +110,7 @@ function finance(game) {
     unallocated: last?.unallocated ?? SALARY,
     netWorth: last ? last.netWorth + last.unallocated : SALARY,
     goal: goalOf(game),
-  };
+  });
 }
 
 export async function handleSampleRequest(method, path, body) {
@@ -129,6 +130,11 @@ export async function handleSampleRequest(method, path, body) {
   if (!game) throw new ApiError(404, "We couldn't find this game.");
   const report = (type) => buildReport(type, { records: game.records, monthlySalary: SALARY, goal: goalOf(game) });
 
+  if (method === 'POST' && rest[0] === 'investments') {
+    const changes = sellSampleHolding(game, rest[1]);
+    return { finance: finance(game), changes, goalReached: false };
+  }
+
   switch (route) {
     case 'GET ': return summary(game);
     case 'POST care/end-week': {
@@ -136,6 +142,9 @@ export async function handleSampleRequest(method, path, body) {
       return { game: summary(game), statChanges };
     }
     case 'GET finance': return finance(game);
+    case 'PUT finance/goal':
+      setSampleGoal(game, body?.target);
+      return finance(game);
     case 'GET finance/history': return { records: game.records };
     case 'GET reports/yearly':
       if (!summary(game).yearlyReportDue) throw new ApiError(409, 'Your yearly report is ready after every 12th month.');

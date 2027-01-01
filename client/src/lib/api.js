@@ -56,6 +56,10 @@ export const api = {
   // Member 3: returns { game, statChanges }. `week` is the week being ended.
   endWeek: (id, week) => request(`${game(id)}/care/end-week`, { method: 'POST', body: { week } }),
   getFinance: (id) => request(`${game(id)}/finance`),
+  // `target` is in sen. Returns the finance details again.
+  setGoal: (id, target) => request(`${game(id)}/finance/goal`, { method: 'PUT', body: { target } }),
+  // Returns { finance, changes, goalReached }.
+  sellInvestment: (id, investmentId) => request(`${game(id)}/investments/${encodeURIComponent(investmentId)}/sell`, { method: 'POST' }),
   getHistory: (id) => request(`${game(id)}/finance/history`),
   getReport: (id, type) => request(`${game(id)}/reports/${type}`),
   keepPlaying: (id) => request(`${game(id)}/next-month`, { method: 'POST' }),

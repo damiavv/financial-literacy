@@ -195,7 +195,7 @@ Ending a week of Care is Member 3's route (`care/end-week`), not this module's.
 |---|---|
 | Accounts, sessions, login limit, password reset and their screens | Built |
 | Start-of-month rule (salary, then repayments) | Built; needs Member 1's next-month route and Member 3's `repayLoans` |
-| Budget, pet shop, and income and spending, with their screens | Built; investing stays hidden until Member 3's fund rules are connected |
+| Budget, pet shop, and income and spending, with their screens | Built, with Member 3's funds connected |
 | Monthly commitments (section 12) | Proposed, not built |
 
 **Where it is:** `server/src/routes/accounts.js`, `server/src/auth/`, `server/src/config/accounts.js`, `server/src/money/`, `server/src/routes/money.js`, `server/src/config/economy.js`, `client/src/screens/account/` and `client/src/screens/money/`.

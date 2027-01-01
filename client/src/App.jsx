@@ -5,6 +5,7 @@ import { Button, Loading, Message } from './components/ui.jsx';
 import AdminEventForm from './screens/AdminEventForm.jsx';
 import AdminEvents from './screens/AdminEvents.jsx';
 import EventScreen from './screens/EventScreen.jsx';
+import Finance from './screens/Finance.jsx';
 import GameOver from './screens/GameOver.jsx';
 import ResultScreen from './screens/ResultScreen.jsx';
 import Instructions from './screens/Instructions.jsx';
@@ -35,11 +36,6 @@ function Notice({ title, children }) {
   );
 }
 
-// Replace each <Pending> with the real screen when it is ready.
-const Pending = ({ name, member }) => (
-  <Notice title={name}>This screen is still being built by Member {member}.</Notice>
-);
-
 export default function App() {
   return (
     <Routes>
@@ -57,7 +53,7 @@ export default function App() {
           <Route path="budget" element={<Budget />} />
           <Route path="shop" element={<Shop />} />
           <Route path="transactions" element={<Transactions />} />
-          <Route path="finance" element={<Pending name="Finance" member={3} />} />
+          <Route path="finance" element={<Finance />} />
           <Route path="dashboard" element={<Dashboard />} />
           <Route path="reports/yearly" element={<YearlyReport />} />
           <Route path="reports/final" element={<FinalReport />} />
