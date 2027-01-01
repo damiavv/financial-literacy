@@ -1,10 +1,16 @@
 import { createApp } from './app.js';
+import { createMailer } from './auth/mailer.js';
 import { loadEnv } from './config/env.js';
 import { createDatabase } from './db/client.js';
 
 const env = loadEnv();
 const { client, db } = createDatabase(env);
-const app = createApp({ db, trustProxyHops: env.trustProxyHops });
+const app = createApp({
+  db,
+  trustProxyHops: env.trustProxyHops,
+  // Browsers keep Secure cookies only over HTTPS, which development does not use.
+  accounts: { mailer: createMailer(env), appUrl: env.appUrl, secureCookies: env.isProduction },
+});
 
 const server = app.listen(env.port, '0.0.0.0', (error) => {
   if (error) {

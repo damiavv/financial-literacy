@@ -187,3 +187,27 @@ Ending a week of Care is Member 3's route (`care/end-week`), not this module's.
 - **Member 3:** the chosen fund and amount in the budget request, the week of each purchase, and prices within the limits in section 4.
 - **Member 4:** the salary (RM1,000 placeholder, the same as the events draft uses). Leftover Needs and Wants money carries over.
 - **Member 5:** nothing yet. This module needs their buttons, form fields, money cards and message components.
+
+## 11. Progress
+
+| Part | Status |
+|---|---|
+| Accounts, sessions, login limit, password reset and their screens | Built |
+| Start-of-month rule (salary, then repayments) | Built; needs Member 1's next-month route and Member 3's `repayLoans` |
+| Budget, pet shop, and income and spending | Written on branch `feature/member2-accounts-budget-shop` before the real server existed. To be moved to the real update function next |
+
+**Where it is:** `server/src/routes/accounts.js`, `server/src/auth/`, `server/src/config/accounts.js`, `server/src/money/start-month.js` and `client/src/screens/account/`.
+
+**For every member with routes:** `requireUser` comes from `createAccounts` in `server/src/app.js`. It sets `req.user` to `{ id, username, role }`, or answers 401.
+
+**For Member 1's next-month route:** in one transaction, load the game, call `startMonthEffects(state, { repayLoans })`, add the new month's record, move the month and step, then call `applyEffects` with `{ type: 'salary' }`. `server/test/start-month.test.js` has a working example. The rule refuses any step except `result`, so a double click cannot pay twice.
+
+**For Member 3:** `repayLoans(state)` must return `repay_loan` actions. The state it receives already includes the new salary.
+
+**Details to know**
+
+- Session activity is saved at most once a minute, so a session can end up to a minute early.
+- Production needs `APP_URL` (with `https://`), or the server will not start.
+- Changing an email or password also cancels reset links and logs out other devices. Deleting an account asks for the password.
+
+**Placeholders to confirm:** passwords need at least 8 characters, and usernames need 3 to 20 letters, numbers or underscores.

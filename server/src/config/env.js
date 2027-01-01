@@ -19,8 +19,14 @@ export function loadEnv(source = process.env) {
     throw new Error('TURSO_DATABASE_URL and TURSO_AUTH_TOKEN are required in production');
   }
 
+  // Reset links start with this. It is never taken from the request, which could be faked.
+  if (isProduction && !source.APP_URL?.startsWith('https://')) {
+    throw new Error('APP_URL is required in production and must start with https://');
+  }
+
   return {
     isProduction,
+    appUrl: (source.APP_URL || 'http://localhost:5173').replace(/\/+$/, ''),
     port: wholeNumber('PORT', source.PORT, 3000, 65535),
     databaseUrl: source.TURSO_DATABASE_URL || LOCAL_DATABASE,
     databaseAuthToken: source.TURSO_AUTH_TOKEN || undefined,

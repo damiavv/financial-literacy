@@ -38,7 +38,9 @@ export async function request(path, { method = 'GET', body } = {}) {
   if (!response.ok) {
     // Only 4xx messages are written for players; never show server internals.
     const fromServer = response.status < 500 && typeof data?.error === 'string' ? data.error : null;
-    throw new ApiError(response.status, FRIENDLY[response.status] ?? fromServer ?? FALLBACK);
+    // Login errors are about the details typed in, so the server's own message is the right one.
+    const friendly = path.startsWith('/auth/') ? null : FRIENDLY[response.status];
+    throw new ApiError(response.status, friendly ?? fromServer ?? FALLBACK);
   }
   if (data === null && response.status !== 204) throw new ApiError(response.status, FALLBACK);
   return data;
@@ -56,4 +58,14 @@ export const api = {
   getReport: (id, type) => request(`${game(id)}/reports/${type}`),
   keepPlaying: (id) => request(`${game(id)}/next-month`, { method: 'POST' }),
   finishGame: (id) => request(`${game(id)}/finish`, { method: 'POST' }),
+
+  // Member 2: accounts. Routes are described in docs/member2-plan.md.
+  register: (details) => request('/auth/register', { method: 'POST', body: details }),
+  login: (details) => request('/auth/login', { method: 'POST', body: details }),
+  logout: () => request('/auth/logout', { method: 'POST' }),
+  forgotPassword: (email) => request('/auth/forgot-password', { method: 'POST', body: { email } }),
+  resetPassword: (details) => request('/auth/reset-password', { method: 'POST', body: details }),
+  getAccount: () => request('/account'),
+  updateAccount: (changes) => request('/account', { method: 'PUT', body: changes }),
+  deleteAccount: (currentPassword) => request('/account', { method: 'DELETE', body: { currentPassword } }),
 };

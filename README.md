@@ -32,11 +32,12 @@ The project is still being built. Last updated: 1 January 2027.
 |---|---|
 | Database: 13 related tables, migrations and starting data | Built |
 | Update function: saves money and pet changes safely, with a reason for each | Built |
-| Creating, listing, loading, finishing and deleting games | Server built; switched on once login exists |
-| Life events: 20 events, random picking and admin management | Built, with an admin screen; switched on once login exists |
+| Creating, listing, loading, finishing and deleting games | Built |
+| Life events: 20 events, random picking and admin management | Built, with an admin screen |
 | Event, result, dashboard, report and game-over screens | Built on sample data; not connected to the server yet |
-| Registration, login, sessions and password reset | In progress |
-| Budget, pet shop and monthly salary | In progress; only a new game's first salary works |
+| Registration, login, sessions and password reset | Built; no real reset email sent yet, which needs the Brevo key |
+| Monthly salary | Rule built; used once the next-month route exists |
+| Budget and pet shop | In progress |
 | Savings goals, loans, investments and pet rules | In progress |
 | Pet home screen | In progress |
 | Online version | Not deployed yet |
@@ -76,7 +77,8 @@ Development works without any settings and uses a local SQLite file. To change s
 |---|---|
 | `ADMIN_USERNAME`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` | The first admin, created by `npm run db:seed` |
 | `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN` | The online database. Required in production |
-| `BREVO_API_KEY`, `EMAIL_FROM` | Password reset emails |
+| `APP_URL` | The address players use, for reset links. Required in production, with `https://` |
+| `BREVO_API_KEY`, `EMAIL_FROM` | Password reset emails. Without them, development prints the link in the server window instead |
 | `NODE_ENV`, `PORT`, `TRUST_PROXY_HOPS` | Server options, explained in the example file |
 
 ### Tests
@@ -108,17 +110,18 @@ The server runs all the game rules. The client only shows results and sends the 
 
 ## Security
 
-**In place** (the game and admin routes are switched on once login is ready)
+**In place**
 
 - Passwords are hashed with bcrypt and never logged or returned.
+- Sessions are stored in the database, with a secure cookie and a timeout after 2 hours without activity.
+- After 5 failed logins in 15 minutes, that account is blocked from that address for a while.
+- Password reset links work once and expire after 30 minutes.
 - The server checks that a game belongs to the player, and gives the same answer for someone else's game as for one that does not exist.
 - Only admins can manage life events.
 - All database queries go through Drizzle with bound values, which prevents SQL injection.
 - React shows all text as plain text, which prevents script injection (XSS).
 - Helmet sets security headers, and large requests are refused.
 - Error messages never include private details.
-
-**In progress:** sessions in the database with a secure cookie and a 2-hour timeout, a limit on failed logins, and password reset links.
 
 ## Who does what
 

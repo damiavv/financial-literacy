@@ -108,6 +108,7 @@ function finance(game) {
 
 export async function handleSampleRequest(method, path) {
   await new Promise((resolve) => setTimeout(resolve, 150));
+  if (!path.startsWith('/games')) throw new ApiError(409, "Accounts aren't part of the sample data. Run the real server to try them.");
   const [, id, ...rest] = path.split('/').filter(Boolean);
   const route = `${method} ${rest.join('/')}`;
 

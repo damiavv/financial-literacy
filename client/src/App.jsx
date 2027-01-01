@@ -10,6 +10,11 @@ import ResultScreen from './screens/ResultScreen.jsx';
 import Instructions from './screens/Instructions.jsx';
 import MainMenu from './screens/MainMenu.jsx';
 import StyleGuide from './screens/StyleGuide.jsx';
+import Account from './screens/account/Account.jsx';
+import ForgotPassword from './screens/account/ForgotPassword.jsx';
+import Login from './screens/account/Login.jsx';
+import Register from './screens/account/Register.jsx';
+import ResetPassword from './screens/account/ResetPassword.jsx';
 
 // Loaded when needed, because the chart library is large.
 const Dashboard = lazy(() => import('./screens/Dashboard.jsx'));
@@ -38,8 +43,11 @@ export default function App() {
         <Route index element={<MainMenu />} />
         <Route path="how-to-play" element={<Instructions />} />
         <Route path="style-guide" element={<StyleGuide />} />
-        <Route path="login" element={<Pending name="Log in" member={2} />} />
-        <Route path="register" element={<Pending name="Create an account" member={2} />} />
+        <Route path="login" element={<Login />} />
+        <Route path="register" element={<Register />} />
+        <Route path="forgot-password" element={<ForgotPassword />} />
+        <Route path="reset-password" element={<ResetPassword />} />
+        <Route path="account" element={<Account />} />
         <Route path="games/:gameId" element={<Suspense fallback={<Loading />}><Outlet /></Suspense>}>
           <Route index element={<Pending name="My tiger" member={3} />} />
           <Route path="dashboard" element={<Dashboard />} />

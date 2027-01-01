@@ -4,12 +4,17 @@ import { fileURLToPath } from 'node:url';
 import express from 'express';
 import helmet from 'helmet';
 import { apiNotFound, errorHandler } from './middleware/errors.js';
+import { createAccounts } from './routes/accounts.js';
+import { adminEventRoutes } from './routes/admin-events.js';
+import { gameRoutes } from './routes/games.js';
 import { healthRoutes } from './routes/health.js';
 
 const CLIENT_BUILD = fileURLToPath(new URL('../../client/dist', import.meta.url));
 
-export function createApp({ db, trustProxyHops = 0, clientBuild = CLIENT_BUILD }) {
+// `accounts` holds the settings for createAccounts: mailer, appUrl and secureCookies.
+export function createApp({ db, trustProxyHops = 0, clientBuild = CLIENT_BUILD, accounts = {} }) {
   const app = express();
+  const { authRouter, accountRouter, requireUser } = createAccounts({ db, ...accounts });
 
   // A number, never `true`: otherwise players could fake their IP address and avoid the login limit.
   app.set('trust proxy', trustProxyHops);
@@ -18,6 +23,10 @@ export function createApp({ db, trustProxyHops = 0, clientBuild = CLIENT_BUILD }
 
   // Add each module's routes here, before apiNotFound.
   app.use('/api/health', healthRoutes(db));
+  app.use('/api/auth', authRouter);
+  app.use('/api/account', accountRouter);
+  app.use('/api/games', gameRoutes({ db, requireUser }));
+  app.use('/api/admin/events', adminEventRoutes({ db, requireUser }));
   app.use('/api', apiNotFound);
 
   // In development, Vite serves the client instead, so there may be no build.
