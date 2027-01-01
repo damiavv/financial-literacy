@@ -415,7 +415,7 @@ The event screen (`/games/:gameId/event`) and the result screen (`/games/:gameId
 
 ## 10. What others need to do
 
-- **Member 1:** answer question 3; load the seed data file in the seed script; call `pickEvent` when Care week 4 ends; the "Next month" route.
+- **Member 1:** answer question 3; call `pickEvent` when Care week 4 ends; the "Next month" route.
 - **Member 2:** tell me if the salary or prices change, so I can rescale the amounts; the admin role from login.
 - **Member 3:** answer questions 5-6; `canAffordFromSavings`, `canTakeLoan` and `takeLoan`; `getPetState` for the result screen.
 - **Member 5:** a way to show an unavailable choice with its reason (not by colour alone), and components for money and stat changes with their reasons.
@@ -433,7 +433,7 @@ Every Member 4 task, from `CLAUDE.md` (Team roles) and this file. Tick a box onl
 - [x] Mark Damia's answers in section 9
 
 ### B. Events data (code, on branch `feature/life-events`)
-- [x] Data file with the 20 events, amounts in sen, in Damia's database format: `server/src/data/events.js`. Damia's seed script still needs to load it
+- [x] Data file with the 20 events, amounts in sen, in Damia's database format: `server/src/data/events.js`. Loaded by `npm run db:seed`
 - [x] All 20 events pass `validateEvent` (`server/test/events.test.js`)
 
 ### C. Rule functions (server, no database)

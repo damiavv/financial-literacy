@@ -1,11 +1,14 @@
-// Creates the first admin. Safe to run again: it never changes an account that exists.
+// Loads the life events and creates the first admin. Safe to run again: it never changes
+// events or accounts that already exist.
 import { fileURLToPath } from 'node:url';
 import { eq, or } from 'drizzle-orm';
 import { hashPassword, isPasswordTooLong, MAX_PASSWORD_BYTES } from '../auth/passwords.js';
 import { loadEnv } from '../config/env.js';
+import { EVENTS } from '../data/events.js';
+import { addEvents } from '../events/admin.js';
 import { describeError } from '../middleware/errors.js';
 import { createDatabase } from './client.js';
-import { users } from './schema.js';
+import { events, users } from './schema.js';
 
 const MIN_ADMIN_PASSWORD = 12; // TODO: placeholder
 
@@ -25,6 +28,17 @@ function readAdmin(source) {
   }
   if (isPasswordTooLong(password)) throw new Error(`ADMIN_PASSWORD can be at most ${MAX_PASSWORD_BYTES} bytes`);
   return { username, email, password };
+}
+
+// Returns how many events it added. Once any event exists it adds none, because admins may
+// have edited or deleted the original ones.
+export async function seedEvents(db, list = EVENTS) {
+  return db.transaction(async (tx) => {
+    const existing = await tx.select({ id: events.id }).from(events).limit(1);
+    if (existing.length > 0) return 0;
+    await addEvents(tx, list);
+    return list.length;
+  });
 }
 
 // Returns true if it created the admin, or false if there already was one.
@@ -49,9 +63,12 @@ export async function seedAdmin(db, source = process.env) {
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   try {
     const { client, db } = createDatabase(loadEnv());
+    // Events first, so they load even if the admin settings are missing.
+    const added = await seedEvents(db);
+    console.log(added > 0 ? `Added ${added} life events` : 'There are already life events, so none were added');
     const created = await seedAdmin(db);
     client.close();
-    console.log(created ? 'Created the first admin' : 'There is already an admin, so nothing changed');
+    console.log(created ? 'Created the first admin' : 'There is already an admin, so none was created');
   } catch (error) {
     console.error('Seed failed:', describeError(error).split('\n')[0]);
     process.exitCode = 1;
