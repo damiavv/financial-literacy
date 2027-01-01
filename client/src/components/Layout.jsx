@@ -29,6 +29,7 @@ export default function Layout() {
             {gameId && <NavItem to={`/games/${gameId}/dashboard`}>Dashboard</NavItem>}
             {!gameId && <NavItem to="/" end>Menu</NavItem>}
             <NavItem to="/how-to-play">How to play</NavItem>
+            <NavItem to="/account">Account</NavItem>
           </nav>
         </div>
       </header>

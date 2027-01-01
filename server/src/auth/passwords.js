@@ -12,3 +12,14 @@ export async function hashPassword(password) {
   if (isPasswordTooLong(password)) throw new RangeError(`Passwords can be at most ${MAX_PASSWORD_BYTES} bytes`);
   return bcrypt.hash(password, COST);
 }
+
+let spareHash;
+
+// With no hash (the account does not exist) this still does the same work, so the response time
+// does not reveal whether an account is real.
+export async function passwordMatches(password, hash) {
+  spareHash ??= hashPassword('no account uses this');
+  const usable = typeof password === 'string' && !isPasswordTooLong(password);
+  const same = await bcrypt.compare(usable ? password : '', hash ?? (await spareHash));
+  return Boolean(hash) && usable && same;
+}
