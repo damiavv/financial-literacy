@@ -9,6 +9,7 @@ import GameOver from './screens/GameOver.jsx';
 import ResultScreen from './screens/ResultScreen.jsx';
 import Instructions from './screens/Instructions.jsx';
 import MainMenu from './screens/MainMenu.jsx';
+import PetHome from './screens/PetHome.jsx';
 import StyleGuide from './screens/StyleGuide.jsx';
 import Account from './screens/account/Account.jsx';
 import ForgotPassword from './screens/account/ForgotPassword.jsx';
@@ -49,7 +50,10 @@ export default function App() {
         <Route path="reset-password" element={<ResetPassword />} />
         <Route path="account" element={<Account />} />
         <Route path="games/:gameId" element={<Suspense fallback={<Loading />}><Outlet /></Suspense>}>
-          <Route index element={<Pending name="My tiger" member={3} />} />
+          <Route index element={<PetHome />} />
+          <Route path="budget" element={<Pending name="Plan your budget" member={2} />} />
+          <Route path="shop" element={<Pending name="Pet shop" member={2} />} />
+          <Route path="finance" element={<Pending name="Finance" member={3} />} />
           <Route path="dashboard" element={<Dashboard />} />
           <Route path="reports/yearly" element={<YearlyReport />} />
           <Route path="reports/final" element={<FinalReport />} />

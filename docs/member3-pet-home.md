@@ -1,7 +1,7 @@
 # Member 3: pet home screen
 
 **Owner:** Member 3
-**Status:** approved by Member 3. Member 1 settled the two open points and changed Care to four weeks (2026-12-29); see section 8.
+**Status:** built in `client/src/screens/PetHome.jsx`, with tests in `client/src/test/pet-home.test.jsx`. To see it with sample data, run `npm --prefix client run dev:sample` and open the Month 6 game. Approved by Member 3. Member 1 settled the two open points and changed Care to four weeks (2026-12-29); see section 8.
 **Read with:** `docs/member3-pet-rules.md` (stats and states) and `docs/member3-interface.md` (finance rules).
 
 This is the main screen of the game. The player returns to it between the steps of every month. It must answer three questions at a glance:
@@ -32,7 +32,9 @@ All wording below is an English placeholder, because the game's language is stil
 
 ## 2. Layout
 
-**Phone:** one column, with the main button always visible at the bottom.
+**All sizes:** the main button stays visible at the bottom of the screen.
+
+**Phone:** one column.
 
 ```
 +--------------------------------+
@@ -59,7 +61,7 @@ All wording below is an English placeholder, because the game's language is stil
 +--------------------------------+
 ```
 
-**Tablet and desktop:** two columns. The tiger and its problems are on the left. The stats, money and buttons are on the right.
+**Tablet and desktop:** two columns. The tiger and its problems are on the left. The stats and money are on the right.
 
 ## 3. The main button
 
@@ -81,6 +83,8 @@ The button follows the step of the month, so the player always knows what to do 
 - When the player returns from the shop, the tiger reacts and the bars move to their new values.
 - Each change is shown with its reason, for example "+30 fullness: you bought food" or "−RM100 Needs".
 - At the end of a week, a short message explains the changes: "A week went by: −10 fullness." If the pet is hungry or dirty, it also explains the extra happiness lost: "Your tiger is too hungry to play: −5 happiness."
+- **For Member 2's shop and budget:** to show what changed, send the player back with `navigate('/games/' + gameId, { state: { changes, reaction } })`. `changes` is `[{ target, change, reason }]`, and `reaction` is `eat`, `wash` or `cheer` (optional). It is shown once.
+- The player can also click the tiger to pet it. It cheers, and nothing else changes.
 - Messages are supportive and never blame the player (design rule 4).
 
 ## 5. Data it needs

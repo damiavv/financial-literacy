@@ -7,6 +7,7 @@ import { apiNotFound, errorHandler } from './middleware/errors.js';
 import { createAccounts } from './routes/accounts.js';
 import { adminEventRoutes } from './routes/admin-events.js';
 import { careRoutes } from './routes/care.js';
+import { financeRoutes } from './routes/finance.js';
 import { gameRoutes } from './routes/games.js';
 import { healthRoutes } from './routes/health.js';
 
@@ -27,6 +28,7 @@ export function createApp({ db, trustProxyHops = 0, clientBuild = CLIENT_BUILD, 
   app.use('/api/auth', authRouter);
   app.use('/api/account', accountRouter);
   app.use('/api/games/:gameId/care', careRoutes({ db, requireUser }));
+  app.use('/api/games/:gameId/finance', financeRoutes({ db, requireUser }));
   app.use('/api/games', gameRoutes({ db, requireUser }));
   app.use('/api/admin/events', adminEventRoutes({ db, requireUser }));
   app.use('/api', apiNotFound);

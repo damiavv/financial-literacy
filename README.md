@@ -39,8 +39,8 @@ The project is still being built. Last updated: 1 January 2027.
 | Monthly salary | Rule built; used once the next-month route exists |
 | Budget and pet shop | In progress |
 | Pet rules: weekly care, health check and pet states | Built on the server |
-| Savings goals, loans and investments | Rules built; routes and screen in progress |
-| Pet home screen | In progress |
+| Savings goals, loans and investments | Rules and the overview route built; other routes and the finance screen in progress |
+| Pet home screen | Built and connected to the server |
 | Online version | Not deployed yet |
 
 ## Run it on your computer
