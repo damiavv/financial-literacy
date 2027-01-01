@@ -2,6 +2,7 @@
 // demonstrated before the real API exists. Every figure is made up, and nothing is
 // saved: refreshing the page resets it.
 import { ApiError } from '../lib/api.js';
+import { endSampleWeek, petStateOf, problemsOf, startSampleCare } from './care.js';
 import { buildReport } from './report.js';
 
 const SALARY = 200_000; // TODO: placeholder, salary is Member 2's decision
@@ -65,6 +66,7 @@ function makeGame(id, months, step, goalTarget) {
 const games = new Map([
   ['1', makeGame('1', 24, 'result', 500_000)],
   ['2', makeGame('2', 5, 'result', null)],
+  ['3', startSampleCare(makeGame('3', 5, 'result', 500_000))],
 ]);
 
 function goalOf(game) {
@@ -81,16 +83,19 @@ function goalOf(game) {
 
 function summary(game) {
   const last = game.records.at(-1);
-  const stats = last
+  const stats = game.stats ?? (last
     ? { hunger: last.hunger, cleanliness: last.cleanliness, happiness: last.happiness, health: last.health }
-    : { hunger: 80, cleanliness: 80, happiness: 80, health: 90 };
+    : { hunger: 80, cleanliness: 80, happiness: 80, health: 90 });
   return {
     id: game.id,
     month: game.month,
     step: game.step,
+    week: game.week ?? null,
     yearlyReportDue: game.step === 'result' && game.month % 12 === 0,
     stats,
-    petState: stats.health < 50 ? 'sick' : stats.happiness >= 70 ? 'happy' : 'healthy',
+    petState: petStateOf(stats),
+    problems: problemsOf(stats),
+    money: game.money ?? { unallocated: last?.unallocated ?? SALARY, needs: 0, wants: 0, savings: last?.savingsBalance ?? 0 },
   };
 }
 
@@ -100,13 +105,14 @@ function finance(game) {
     savings: last?.savingsBalance ?? 0,
     totalInvestments: last?.investmentsValue ?? 0,
     totalDebt: last?.debtOwed ?? 0,
+    nextRepayment: Math.min(last?.debtOwed ?? 0, 11_000), // one part of the loan in month 5
     unallocated: last?.unallocated ?? SALARY,
     netWorth: last ? last.netWorth + last.unallocated : SALARY,
     goal: goalOf(game),
   };
 }
 
-export async function handleSampleRequest(method, path) {
+export async function handleSampleRequest(method, path, body) {
   await new Promise((resolve) => setTimeout(resolve, 150));
   if (!path.startsWith('/games')) throw new ApiError(409, "Accounts aren't part of the sample data. Run the real server to try them.");
   const [, id, ...rest] = path.split('/').filter(Boolean);
@@ -125,6 +131,10 @@ export async function handleSampleRequest(method, path) {
 
   switch (route) {
     case 'GET ': return summary(game);
+    case 'POST care/end-week': {
+      const statChanges = endSampleWeek(game, body?.week);
+      return { game: summary(game), statChanges };
+    }
     case 'GET finance': return finance(game);
     case 'GET finance/history': return { records: game.records };
     case 'GET reports/yearly':

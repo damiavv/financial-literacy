@@ -53,6 +53,8 @@ export const api = {
   listGames: () => request('/games'),
   createGame: () => request('/games', { method: 'POST' }),
   getGame: (id) => request(game(id)),
+  // Member 3: returns { game, statChanges }. `week` is the week being ended.
+  endWeek: (id, week) => request(`${game(id)}/care/end-week`, { method: 'POST', body: { week } }),
   getFinance: (id) => request(`${game(id)}/finance`),
   getHistory: (id) => request(`${game(id)}/finance/history`),
   getReport: (id, type) => request(`${game(id)}/reports/${type}`),

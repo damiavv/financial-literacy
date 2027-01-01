@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react';
-import { Outlet, Route, Routes, useParams } from 'react-router';
+import { Outlet, Route, Routes } from 'react-router';
 import Layout from './components/Layout.jsx';
 import { Button, Loading, Message } from './components/ui.jsx';
 import AdminEventForm from './screens/AdminEventForm.jsx';
@@ -9,6 +9,7 @@ import GameOver from './screens/GameOver.jsx';
 import ResultScreen from './screens/ResultScreen.jsx';
 import Instructions from './screens/Instructions.jsx';
 import MainMenu from './screens/MainMenu.jsx';
+import PetHome from './screens/PetHome.jsx';
 import StyleGuide from './screens/StyleGuide.jsx';
 import Account from './screens/account/Account.jsx';
 import ForgotPassword from './screens/account/ForgotPassword.jsx';
@@ -39,21 +40,6 @@ const Pending = ({ name, member }) => (
   <Notice title={name}>This screen is still being built by Member {member}.</Notice>
 );
 
-// Temporary links, so the game can be played until Member 3's pet home screen replaces this page.
-function PendingHome() {
-  const { gameId } = useParams();
-  return (
-    <>
-      <Pending name="My tiger" member={3} />
-      <div className="mx-auto flex max-w-lg flex-wrap gap-3">
-        <Button to={`/games/${gameId}/budget`}>Plan your budget</Button>
-        <Button to={`/games/${gameId}/shop`}>Open shop</Button>
-        <Button to={`/games/${gameId}/transactions`} variant="secondary">Income and spending</Button>
-      </div>
-    </>
-  );
-}
-
 export default function App() {
   return (
     <Routes>
@@ -67,10 +53,11 @@ export default function App() {
         <Route path="reset-password" element={<ResetPassword />} />
         <Route path="account" element={<Account />} />
         <Route path="games/:gameId" element={<Suspense fallback={<Loading />}><Outlet /></Suspense>}>
-          <Route index element={<PendingHome />} />
+          <Route index element={<PetHome />} />
           <Route path="budget" element={<Budget />} />
           <Route path="shop" element={<Shop />} />
           <Route path="transactions" element={<Transactions />} />
+          <Route path="finance" element={<Pending name="Finance" member={3} />} />
           <Route path="dashboard" element={<Dashboard />} />
           <Route path="reports/yearly" element={<YearlyReport />} />
           <Route path="reports/final" element={<FinalReport />} />

@@ -114,7 +114,7 @@ Every route checks that the logged-in player owns the game, validates the input 
 
 | Method and path | What it does |
 |---|---|
-| `GET /api/games/:gameId/finance` | Savings, goal progress, active loans, active and sold holdings (with whether each can be sold), totals, investment options |
+| `GET /api/games/:gameId/finance` | *Partly built:* `{ savings, unallocated, totalInvestments, totalDebt, nextRepayment, netWorth, goal }`, for the pet home screen and the dashboard. Net worth here includes unallocated money. The lists of loans and holdings come with the finance screen. Full plan: savings, goal progress, active loans, active and sold holdings (with whether each can be sold), totals, investment options |
 | `PUT /api/games/:gameId/finance/goal` | Changes the unreached goal, or sets a new one if there is none. Refused if it is out of range, less than one third of the monthly salary above current savings, or (after the start of the game) not the budget step |
 | `POST /api/games/:gameId/investments/:investmentId/sell` | Sells one holding. Refused if it is locked, already sold, or not in this game, or if it is not the budget step |
 | `GET /api/games/:gameId/finance/history` | Monthly snapshots, for the charts and the yearly and final reports |
