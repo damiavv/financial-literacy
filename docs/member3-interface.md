@@ -110,16 +110,18 @@ Plain server functions: no database or HTTP inside. Each one reads the state and
 
 ## 7. Finance API
 
+Built in `server/src/routes/finance.js`, with tests in `server/test/finance-routes.test.js`. The screen is `client/src/screens/Finance.jsx`, at `/games/:gameId/finance`.
+
 Every route checks that the logged-in player owns the game, validates the input on the server, and returns clear errors.
 
 | Method and path | What it does |
 |---|---|
-| `GET /api/games/:gameId/finance` | *Partly built:* `{ savings, unallocated, totalInvestments, totalDebt, nextRepayment, netWorth, goal }`, for the pet home screen and the dashboard. Net worth here includes unallocated money. The lists of loans and holdings come with the finance screen. Full plan: savings, goal progress, active loans, active and sold holdings (with whether each can be sold), totals, investment options |
-| `PUT /api/games/:gameId/finance/goal` | Changes the unreached goal, or sets a new one if there is none. Refused if it is out of range, less than one third of the monthly salary above current savings, or (after the start of the game) not the budget step |
-| `POST /api/games/:gameId/investments/:investmentId/sell` | Sells one holding. Refused if it is locked, already sold, or not in this game, or if it is not the budget step |
-| `GET /api/games/:gameId/finance/history` | Monthly snapshots, for the charts and the yearly and final reports |
+| `GET /api/games/:gameId/finance` | `{ month, step, savings, unallocated, totalInvestments, totalDebt, nextRepayment, netWorth, goal, goalRange, loans, investments, lockMonths, funds }`, for the finance screen, the pet home screen and the dashboard. Net worth here includes unallocated money. `loans` are the active ones. `investments` are active and sold, each with `locked` and `sellableFrom` (a month). `funds` explains each fund's risk and monthly outcomes (`change` in basis points: 50 = 0.5%) |
+| `PUT /api/games/:gameId/finance/goal` | Send `{ target }` in sen. Returns the same as `GET finance`. Changes the unreached goal, or sets a new one if there is none. Refused if it is out of range, less than one third of the monthly salary above current savings, or (after the start of the game) not the budget step |
+| `POST /api/games/:gameId/investments/:investmentId/sell` | Sells one holding. Returns `{ finance, changes, goalReached }`. Refused if it is locked, already sold, or not in this game, or if it is not the budget step |
+| `GET /api/games/:gameId/finance/history` | `{ records }`: the snapshots of finished months, oldest first, for the charts and the yearly and final reports |
 
-Buying an investment is part of Member 2's budget submission, so Member 2's budget request needs the chosen option as well as the amount. Loans come only through Member 4's event choices.
+Buying an investment is part of Member 2's budget submission, so Member 2's budget request includes the chosen option as well as the amount. `investing` in `server/src/finance/investments.js` gives the budget its funds, minimum and buying rule. Loans come only through Member 4's event choices.
 
 ## 8. Monthly snapshot (for Member 5)
 

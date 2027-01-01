@@ -28,7 +28,7 @@ Needs a current Node.js (built with Node 24). From the `client` folder:
 | Final report | `/games/:gameId/reports/final` |
 | Style guide, for teammates | `/style-guide` |
 
-`/login`, `/register` (Member 2) and `/games/:gameId` (Member 3) show "still being built". Replace each `<Pending>` in `client/src/App.jsx` with the real screen.
+Every screen in `client/src/App.jsx` is now the real one; there are no placeholder pages left.
 
 ## 3. Shared components
 

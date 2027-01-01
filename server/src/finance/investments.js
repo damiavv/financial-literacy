@@ -2,7 +2,8 @@
 // No database or HTTP here. Each function reads the game state and never changes it.
 import { FUNDS, INVESTMENT_LOCK_MONTHS, MIN_INVESTMENT_SEN } from '../config/finance.js';
 import { AppError } from '../middleware/errors.js';
-import { formatPercentChange, formatRm } from './format.js';
+import { formatMoney } from '../lib/money.js';
+import { formatPercentChange } from './format.js';
 
 function requireBudgetStep(state, action) {
   if (state.step !== 'budget') throw new AppError(409, `You can only ${action} investments while planning your budget.`);
@@ -13,10 +14,17 @@ export function buyInvestment(state, optionKey, amountSen) {
   requireBudgetStep(state, 'buy');
   if (typeof optionKey !== 'string' || !Object.hasOwn(FUNDS, optionKey)) throw new AppError(400, 'Please choose a fund to invest in.');
   if (!Number.isSafeInteger(amountSen) || amountSen < MIN_INVESTMENT_SEN) {
-    throw new AppError(400, `The smallest amount you can invest is ${formatRm(MIN_INVESTMENT_SEN)}.`);
+    throw new AppError(400, `The smallest amount you can invest is ${formatMoney(MIN_INVESTMENT_SEN)}.`);
   }
   return { action: 'buy_investment', details: { optionKey, amountSen }, reason: `Invested in ${FUNDS[optionKey].name}` };
 }
+
+// What Member 2's budget needs to offer investing.
+export const investing = {
+  investmentOptions: Object.entries(FUNDS).map(([key, { name, risk }]) => ({ key, name, risk })),
+  minInvestmentSen: MIN_INVESTMENT_SEN,
+  buyInvestment,
+};
 
 // Bought in month 1 -> updated at the end of months 1, 2 and 3 -> can be sold from month 4.
 export const sellableFromMonth = (investment) => investment.monthStarted + INVESTMENT_LOCK_MONTHS;
@@ -34,7 +42,7 @@ export function sellInvestment(state, investmentId) {
   return {
     action: 'sell_investment',
     details: { investmentId },
-    reason: `Sold ${name}: you put in ${formatRm(investment.amountInvestedSen)} and got back ${formatRm(investment.currentValueSen)}`,
+    reason: `Sold ${name}: you put in ${formatMoney(investment.amountInvestedSen)} and got back ${formatMoney(investment.currentValueSen)}`,
   };
 }
 

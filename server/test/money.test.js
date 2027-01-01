@@ -57,7 +57,7 @@ describe('budget', () => {
       unallocated: rm(1100),
       sources: [{ change: rm(1000), reason: expect.any(String) }, { change: rm(100), reason: "Bonus from last month's event" }],
       money: { needs: rm(30), wants: 0, savings: 0 },
-      funds: [],
+      funds: [{ key: 'steady', risk: 'Low' }, { key: 'balanced', risk: 'Medium' }, { key: 'growth', risk: 'High' }],
     });
   });
 
@@ -105,14 +105,16 @@ describe('budget', () => {
 });
 
 describe('investing in the budget', () => {
-  it("is refused until Member 3's fund rules are connected", async () => {
+  it("buys one of Member 3's funds in the real app", async () => {
     const response = await post('/budget', split(500, 200, 200, { option: 'steady', amount: rm(100) }));
-    expect(response.status).toBe(409);
-    expect((await state()).step).toBe('budget');
+    expect(response.status).toBe(200);
+    const { money, investments } = await state();
+    expect(money.savings).toBe(rm(200));
+    expect(investments).toMatchObject([{ optionKey: 'steady', amountInvestedSen: rm(100), status: 'active' }]);
   });
 
   describe('with fund rules', () => {
-    // Stand-in for Member 3's rules, until they exist.
+    // A stand-in for Member 3's rules, so these tests do not depend on them.
     const finance = {
       minInvestmentSen: rm(10),
       investmentOptions: [{ key: 'steady', name: 'Steady Fund', risk: 'Low' }],

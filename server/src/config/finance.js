@@ -21,17 +21,17 @@ export const INVESTMENT_LOCK_MONTHS = 3;
 export const FUNDS = {
   steady: {
     name: 'Steady Fund',
-    risk: 'low',
+    risk: 'Low',
     outcomes: [{ chance: 80, change: 50 }, { chance: 20, change: 0 }],
   },
   balanced: {
     name: 'Balanced Fund',
-    risk: 'medium',
+    risk: 'Medium',
     outcomes: [{ chance: 25, change: -300 }, { chance: 50, change: 100 }, { chance: 25, change: 500 }],
   },
   growth: {
     name: 'Growth Fund',
-    risk: 'high',
+    risk: 'High',
     outcomes: [{ chance: 30, change: -1000 }, { chance: 35, change: 200 }, { chance: 35, change: 1200 }],
   },
 };

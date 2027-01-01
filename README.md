@@ -37,9 +37,9 @@ The project is still being built. Last updated: 1 January 2027.
 | Event, result, dashboard, report and game-over screens | Built on sample data; not connected to the server yet |
 | Registration, login, sessions and password reset | Built; no real reset email sent yet, which needs the Brevo key |
 | Monthly salary | Rule built; used once the next-month route exists |
-| Budget, pet shop, and income and spending | Built; investing opens once it is connected to the fund rules |
+| Budget, pet shop, and income and spending | Built, with investing in the budget |
 | Pet rules: weekly care, health check and pet states | Built on the server |
-| Savings goals, loans and investments | Rules and the overview route built; other routes and the finance screen in progress |
+| Savings goals, loans and investments | Built, with the finance screen; investments change value once the next-month route exists |
 | Pet home screen | Built and connected to the server |
 | Online version | Not deployed yet |
 

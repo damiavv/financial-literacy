@@ -2,7 +2,7 @@
 // The reward is given by the update function, not here.
 import { MONTHLY_SALARY_SEN } from '../config/economy.js';
 import { GOAL_GAP_SALARY_DIVISOR, GOAL_SALARIES } from '../config/finance.js';
-import { formatRm } from './format.js';
+import { formatMoney } from '../lib/money.js';
 
 const lastReachedGoal = (state) => state.goals.filter((goal) => goal.monthReached !== null).at(-1);
 
@@ -33,7 +33,7 @@ export function validateGoal(state, targetSen) {
   if (!Number.isSafeInteger(targetSen)) return refuse('Please enter an amount of money for your goal.');
 
   const { minSen, maxSen } = getGoalRange(state);
-  if (targetSen < minSen || targetSen > maxSen) return refuse(`Choose a goal from ${formatRm(minSen)} to ${formatRm(maxSen)}.`);
+  if (targetSen < minSen || targetSen > maxSen) return refuse(`Choose a goal from ${formatMoney(minSen)} to ${formatMoney(maxSen)}.`);
   return { allowed: true, reason: null };
 }
 
