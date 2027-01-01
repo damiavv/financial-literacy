@@ -108,8 +108,8 @@ Plain server functions. The first two return number-change effects, each with a 
 
 | Function | Returns | Called by |
 |---|---|---|
-| applyWeeklyDrop(state) | effects on hunger, cleanliness and happiness | Member 1, when a week of Care ends |
-| checkHealth(state) | an effect on health, and on happiness if the pet is hungry or dirty | Member 1, right after each weekly drop |
+| applyWeeklyDrop(state) | effects on hunger, cleanliness and happiness | `care/end-week` route (Member 3), when a week of Care ends |
+| checkHealth(state) | an effect on health, and on happiness if the pet is hungry or dirty | `care/end-week` route, right after each weekly drop |
 | getPetState(state) | `{ petState, problems }`: one state, plus the list of current problems (`sick`, `hungry`, `dirty`) | Pet home screen, Member 5 |
 
 `checkHealth` needs the state after the drop: apply the drop with `applyEffects`, then pass the state it returns to `checkHealth`. The drop and the health check each run once per week, so refreshing the page cannot repeat them.
