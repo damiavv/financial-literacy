@@ -10,6 +10,7 @@ import { careRoutes } from './routes/care.js';
 import { financeRoutes } from './routes/finance.js';
 import { gameRoutes } from './routes/games.js';
 import { healthRoutes } from './routes/health.js';
+import { moneyRoutes } from './routes/money.js';
 
 const CLIENT_BUILD = fileURLToPath(new URL('../../client/dist', import.meta.url));
 
@@ -27,6 +28,7 @@ export function createApp({ db, trustProxyHops = 0, clientBuild = CLIENT_BUILD, 
   app.use('/api/health', healthRoutes(db));
   app.use('/api/auth', authRouter);
   app.use('/api/account', accountRouter);
+  app.use('/api/games', moneyRoutes({ db, requireUser }));
   app.use('/api/games/:gameId/care', careRoutes({ db, requireUser }));
   app.use('/api/games/:gameId/finance', financeRoutes({ db, requireUser }));
   app.use('/api/games', gameRoutes({ db, requireUser }));

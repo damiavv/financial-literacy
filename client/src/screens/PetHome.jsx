@@ -184,6 +184,7 @@ function Money({ game, finance }) {
         <div className="flex flex-wrap gap-3">
           <Button to={`/games/${game.id}/finance`} variant="secondary">Finance</Button>
           <Button to={`/games/${game.id}/dashboard`} variant="secondary">Dashboard</Button>
+          <Button to={`/games/${game.id}/transactions`} variant="secondary">Income and spending</Button>
         </div>
       </div>
     </Card>

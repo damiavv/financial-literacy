@@ -61,7 +61,7 @@ export const api = {
   keepPlaying: (id) => request(`${game(id)}/next-month`, { method: 'POST' }),
   finishGame: (id) => request(`${game(id)}/finish`, { method: 'POST' }),
 
-  // Member 2: accounts. Routes are described in docs/member2-plan.md.
+  // Member 2: accounts, budget and shop. Routes are described in docs/member2-plan.md.
   register: (details) => request('/auth/register', { method: 'POST', body: details }),
   login: (details) => request('/auth/login', { method: 'POST', body: details }),
   logout: () => request('/auth/logout', { method: 'POST' }),
@@ -70,4 +70,9 @@ export const api = {
   getAccount: () => request('/account'),
   updateAccount: (changes) => request('/account', { method: 'PUT', body: changes }),
   deleteAccount: (currentPassword) => request('/account', { method: 'DELETE', body: { currentPassword } }),
+  getBudget: (id) => request(`${game(id)}/budget`),
+  confirmBudget: (id, split) => request(`${game(id)}/budget`, { method: 'POST', body: split }),
+  getShop: (id) => request(`${game(id)}/shop`),
+  buyItem: (id, itemKey, week) => request(`${game(id)}/shop/buy`, { method: 'POST', body: { itemKey, week } }),
+  getTransactions: (id, month) => request(`${game(id)}/transactions${month ? `?month=${month}` : ''}`),
 };
