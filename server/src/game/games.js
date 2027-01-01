@@ -2,6 +2,7 @@ import { and, desc, eq } from 'drizzle-orm';
 import { MONTHLY_SALARY_SEN } from '../config/economy.js';
 import { STARTING_STATS } from '../config/pet.js';
 import { games, monthlyRecords } from '../db/schema.js';
+import { AppError } from '../middleware/errors.js';
 import { loadOwnGameState, readGameRow } from './state.js';
 import { applyEffects } from './update.js';
 
@@ -36,6 +37,17 @@ export async function listGames(db, userId) {
 
 export async function getGame(db, gameId, userId) {
   return toGameView(await loadOwnGameState(db, gameId, userId));
+}
+
+// "Finish game", offered with the yearly report after every 12th month. It cannot be undone.
+export async function finishGame(db, gameId, userId) {
+  return db.transaction(async (tx) => {
+    const game = toGameView(await loadOwnGameState(tx, gameId, userId));
+    if (game.step === 'finished') throw new AppError(409, 'This game has finished.');
+    if (!game.yearlyReportDue) throw new AppError(409, 'You can finish the game after a yearly report.');
+    await tx.update(games).set({ currentStep: 'finished' }).where(eq(games.id, game.id));
+    return toGameView({ ...game, step: 'finished' });
+  });
 }
 
 // The database deletes the game's history, loans, investments and goals with it.

@@ -80,6 +80,48 @@ describe('listing games', () => {
   });
 });
 
+describe('finishing a game', () => {
+  async function gameAt(month, currentStep, currentWeek = null) {
+    const { id } = (await send('post', '', ana)).body;
+    await db.update(s.games).set({ currentMonth: month, currentStep, currentWeek }).where(eq(s.games.id, id));
+    return (await send('get', `/${id}`, ana)).body;
+  }
+
+  it.each([12, 24])('finishes after the yearly report of month %i, and changes nothing else', async (month) => {
+    const game = await gameAt(month, 'result');
+    const response = await send('post', `/${game.id}/finish`, ana);
+    expect(response.status).toBe(200);
+    expect(response.body).toEqual({ ...game, step: 'finished', yearlyReportDue: false });
+    expect((await send('get', `/${game.id}`, ana)).body).toEqual(response.body);
+  });
+
+  it.each([
+    [1, 'result'],
+    [11, 'result'],
+    [12, 'budget'],
+    [12, 'care', 4],
+    [12, 'event'],
+  ])('refuses in month %i during %s', async (month, step, week) => {
+    const game = await gameAt(month, step, week);
+    const response = await send('post', `/${game.id}/finish`, ana);
+    expect([response.status, response.body]).toEqual([409, { error: 'You can finish the game after a yearly report.' }]);
+    expect((await send('get', `/${game.id}`, ana)).body).toEqual(game);
+  });
+
+  it('refuses a second click', async () => {
+    const { id } = await gameAt(12, 'result');
+    const finish = () => send('post', `/${id}/finish`, ana);
+    const results = await Promise.all([finish(), finish()]);
+    expect(results.map((response) => response.status).sort()).toEqual([200, 409]);
+  });
+
+  it("refuses another player's game", async () => {
+    const game = await gameAt(12, 'result');
+    expect((await send('post', `/${game.id}/finish`, ben)).status).toBe(404);
+    expect((await send('get', `/${game.id}`, ana)).body).toEqual(game);
+  });
+});
+
 describe('deleting a game', () => {
   it('deletes the game and its history, and keeps the others', async () => {
     const { id } = (await send('post', '', ana)).body;
@@ -105,7 +147,7 @@ describe('access', () => {
     expect((await send('get', `/${game.id}`, ana)).body).toEqual(game);
   });
 
-  it.each([['get', ''], ['post', ''], ['get', '/1'], ['delete', '/1']])('refuses %s %s without a login', async (method, path) => {
+  it.each([['get', ''], ['post', ''], ['get', '/1'], ['post', '/1/finish'], ['delete', '/1']])('refuses %s %s without a login', async (method, path) => {
     expect((await send(method, path)).status).toBe(401);
   });
 });

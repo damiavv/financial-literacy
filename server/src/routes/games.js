@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { createGame, deleteGame, getGame, listGames } from '../game/games.js';
+import { createGame, deleteGame, finishGame, getGame, listGames } from '../game/games.js';
 
 // requireUser is the login check. It must set req.user, or refuse the request.
 export function gameRoutes({ db, requireUser }) {
@@ -16,6 +16,10 @@ export function gameRoutes({ db, requireUser }) {
 
   router.get('/:gameId', async (req, res) => {
     res.json(await getGame(db, req.params.gameId, req.user.id));
+  });
+
+  router.post('/:gameId/finish', async (req, res) => {
+    res.json(await finishGame(db, req.params.gameId, req.user.id));
   });
 
   router.delete('/:gameId', async (req, res) => {

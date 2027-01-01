@@ -70,7 +70,7 @@ For totals, use `totalDebt(state)` and `totalInvestments(state)` from `server/sr
 
 ### What the game routes send
 
-`server/src/routes/games.js` has `GET /api/games` (the player's games), `POST /api/games` (starts one), `GET /api/games/:gameId` and `DELETE /api/games/:gameId`. Each game is sent as `{ id, month, step, week, yearlyReportDue, stats, money }`. Still missing until Member 3's `getPetState` exists: `petState` and the list of problems. Add them in `toGameView` in `server/src/game/games.js`.
+`server/src/routes/games.js` has `GET /api/games` (the player's games), `POST /api/games` (starts one), `GET /api/games/:gameId`, `POST /api/games/:gameId/finish` (only when the yearly report is due) and `DELETE /api/games/:gameId`. Each game is sent as `{ id, month, step, week, yearlyReportDue, stats, money }`. Still missing until Member 3's `getPetState` exists: `petState` and the list of problems. Add them in `toGameView` in `server/src/game/games.js`.
 
 **These routes are not switched on yet.** They need Member 2's login check: a middleware that sets `req.user` to `{ id, role }`, or refuses with status 401. Then add this line to `server/src/app.js`, before `apiNotFound`:
 
