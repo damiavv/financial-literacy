@@ -399,7 +399,7 @@ The event screen (`/games/:gameId/event`) and the result screen (`/games/:gameId
 
 1. **Answer to your question 3 in `docs/database.md`:** yes, the JSON effects list covers every event, including loans (as a `take_loan` item) and bonuses (unallocated +). Availability can be worked out from the effects (section 1). One thing is missing: `event_choices` needs a **result text** column (for example "Treated early, so your tiger bounces back fast"), separate from the label and the lesson. **Answered by Damia (2026-12-29):** `result_text` added to `event_choices`.
 2. **Update function:** a loan choice adds money to Needs and then takes the cost from Needs in the same list. Please check "never below 0" after the whole list, or keep the loan first. **Answered by Damia (2026-12-30):** each effect is checked in order, so the loan must be listed first.
-3. **Editing a used event:** if an admin changes a choice's text, old history will show the new text. Is that acceptable for v1?
+3. **Editing a used event:** if an admin changes a choice's text, old history will show the new text. Is that acceptable for v1? **Answered by Damia (2027-01-01):** yes. Past money and stat changes keep their original amounts and reasons.
 4. **Who writes the `stat_changes` rows?** You decided the update function writes `transactions`. I assume it writes `stat_changes` too; the result screen reads both. **Answered by Damia (2026-12-30):** yes, it writes both.
 
 **Member 3**
@@ -415,7 +415,7 @@ The event screen (`/games/:gameId/event`) and the result screen (`/games/:gameId
 
 ## 10. What others need to do
 
-- **Member 1:** answer question 3; call `pickEvent` when Care week 4 ends; the "Next month" route.
+- **Member 1:** call `pickEvent` when Care week 4 ends; the "Next month" route.
 - **Member 2:** tell me if the salary or prices change, so I can rescale the amounts; the admin role from login.
 - **Member 3:** answer questions 5-6; `canAffordFromSavings`, `canTakeLoan` and `takeLoan`; `getPetState` for the result screen.
 - **Member 5:** a way to show an unavailable choice with its reason (not by colour alone), and components for money and stat changes with their reasons.
@@ -475,7 +475,7 @@ Every Member 4 task, from `CLAUDE.md` (Team roles) and this file. Tick a box onl
 ### H. Waiting on others
 - [ ] Member 3: `canTakeLoan`, `takeLoan`, `canAffordFromSavings`, `getPetState`, and answers to questions 5-6
 - [ ] Member 2: login and the admin role
-- [ ] Damia: answer to question 3
+- [x] Damia: answer to question 3
 - [ ] Team: target age group and language, then update the wording
 
 ### I. Every time work is handed in
