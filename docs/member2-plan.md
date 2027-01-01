@@ -63,7 +63,7 @@ The server does this in one transaction (decided):
 - For Investments, the player picks a fund (Steady, Balanced or Growth) as well as an amount. The minimum is RM10 per purchase.
 - Investment money goes into Savings first, then Member 3's `buyInvestment` buys the holding.
 - Confirming applies the whole split and moves to `care`, week 1, in one transaction.
-- The player returns to the pet home screen afterwards.
+- The player sees where the money went, then returns to the pet home screen or opens the shop.
 
 Setting a savings goal and selling investments also happen in this step, but they belong to Member 3's finance screen.
 
@@ -121,6 +121,7 @@ Every route validates its input on the server. Every game route also checks that
 | `PUT /api/account` | Updates the user's own account |
 | `DELETE /api/account` | Deletes the user's own account |
 | `POST /api/games/:gameId/budget` | Confirms the split, with the fund if investing. Refused outside the `budget` step |
+| `GET /api/games/:gameId/budget` | What the budget screen shows: the money to split, where it came from, and the funds. Refused outside the `budget` step |
 | `GET /api/games/:gameId/shop` | Items, prices and effects |
 | `POST /api/games/:gameId/shop/buy` | Buys an item. The request includes the week; refused outside `care` or if the week is not the current one |
 | `GET /api/games/:gameId/transactions` | Income and spending, by month |
@@ -194,13 +195,18 @@ Ending a week of Care is Member 3's route (`care/end-week`), not this module's.
 |---|---|
 | Accounts, sessions, login limit, password reset and their screens | Built |
 | Start-of-month rule (salary, then repayments) | Built; needs Member 1's next-month route and Member 3's `repayLoans` |
-| Budget, pet shop, and income and spending | Written on branch `feature/member2-accounts-budget-shop` before the real server existed. To be moved to the real update function next |
+| Budget, pet shop, and income and spending, with their screens | Built; investing stays hidden until Member 3's fund rules are connected |
+| Monthly commitments (section 12) | Proposed, not built |
 
-**Where it is:** `server/src/routes/accounts.js`, `server/src/auth/`, `server/src/config/accounts.js`, `server/src/money/start-month.js` and `client/src/screens/account/`.
+**Where it is:** `server/src/routes/accounts.js`, `server/src/auth/`, `server/src/config/accounts.js`, `server/src/money/`, `server/src/routes/money.js`, `server/src/config/economy.js`, `client/src/screens/account/` and `client/src/screens/money/`.
 
 **For every member with routes:** `requireUser` comes from `createAccounts` in `server/src/app.js`. It sets `req.user` to `{ id, username, role }`, or answers 401.
 
 **For Member 1's next-month route:** in one transaction, load the game, call `startMonthEffects(state, { repayLoans })`, add the new month's record, move the month and step, then call `applyEffects` with `{ type: 'salary' }`. `server/test/start-month.test.js` has a working example. The rule refuses any step except `result`, so a double click cannot pay twice.
+
+**To open investing (Member 3):** pass `finance` to `moneyRoutes` in `server/src/app.js`. It needs `investmentOptions` (a list of `{ key, name, risk }`), `minInvestmentSen`, and `buyInvestment(state, option, amountSen)`, which returns a `buy_investment` action. The fund choice then appears on the budget screen.
+
+**For the pet home screen (Member 3):** link to `/games/:gameId/budget`, `/shop` and `/transactions`. Until then, `PendingHome` in `client/src/App.jsx` has temporary links; replace it with the real screen.
 
 **For Member 3:** `repayLoans(state)` must return `repay_loan` actions. The state it receives already includes the new salary.
 
@@ -211,3 +217,46 @@ Ending a week of Care is Member 3's route (`care/end-week`), not this module's.
 - Changing an email or password also cancels reset links and logs out other devices. Deleting an account asks for the password.
 
 **Placeholders to confirm:** passwords need at least 8 characters, and usernames need 3 to 20 letters, numbers or underscores.
+
+## 12. Monthly commitments (proposed)
+
+**Status:** Member 2's idea, not a team decision yet. It adds a feature and changes a price, so it needs Member 1's decision before it is coded. Every number here is an example.
+
+**The idea:** some money is already promised before the player spends on anything else. The tiger has its own monthly bills, so paying commitments is part of caring for it.
+
+| Type | For the tiger | If paid | If not |
+|---|---|---|---|
+| Commitment: the same bill every month | Den rent, water bill | The home stays cosy and clean | Happiness or cleanliness drops |
+| Need: the player chooses how much | Food, soap | Full and clean | Hungry and dirty |
+| Want: optional | Toys, accessories | Happier | Happiness slowly drops |
+
+**How it works in a month**
+
+1. **Budget:** the screen shows this month's bills first, for example "Bills this month: RM100", so the player can put enough in Needs.
+2. **Care:** the shop has a Bills section. Each bill can be paid once, in any of the four weeks, from Needs.
+3. **End of week 4:** each unpaid bill affects the tiger once, with the reason shown. It happens before the health check.
+
+| Bill | Amount | If unpaid | Reason shown |
+|---|---|---|---|
+| Den rent | RM60 | −15 happiness | "The den rent wasn't paid, so your tiger felt unsettled" |
+| Water bill | RM40 | −15 cleanliness | "The water bill wasn't paid, so your tiger couldn't bathe" |
+
+**Rules**
+
+- Bills are paid from Needs, so there is no fifth balance.
+- An unpaid bill is not carried over and never becomes debt, so a player with no money is never stuck.
+- Making up for an unpaid bill must cost more than paying it. With these numbers it costs about RM64 in toys or RM66 in soap.
+- **Lesson:** pay commitments first, then needs, then wants.
+
+**The price problem:** basic needs may cost at most 70% of the salary (RM700). With today's prices, adding RM100 of bills fits a normal month but not one with catch-up items. Food at RM50 would fix it.
+
+| | Food and soap | With bills | With bills and catch-up items |
+|---|---|---|---|
+| Food RM70 (now) | RM420 | RM520 | RM765, over the limit |
+| Food RM50 (suggested) | RM340 | RM440 | RM645 |
+
+**Questions**
+
+1. **Member 1:** can this be added to version 1, with food at RM50? Can a paid bill be saved as a `purchase` with its own `item_key`, so the database does not change?
+2. **Member 3:** can `care/end-week` apply the unpaid bills at the end of week 4? Are 15 points fair next to the weekly drops?
+3. **Member 5:** is there room for a Bills section in the shop's style?
