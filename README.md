@@ -37,7 +37,7 @@ The project is still being built. Last updated: 1 January 2027.
 | Event, result, dashboard, report and game-over screens | Built on sample data; not connected to the server yet |
 | Registration, login, sessions and password reset | Built; no real reset email sent yet, which needs the Brevo key |
 | Monthly salary | Rule built; used once the next-month route exists |
-| Budget and pet shop | In progress |
+| Budget, pet shop, and income and spending | Built; investing opens once the fund rules exist |
 | Savings goals, loans, investments and pet rules | In progress |
 | Pet home screen | In progress |
 | Online version | Not deployed yet |
