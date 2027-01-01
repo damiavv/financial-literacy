@@ -92,7 +92,7 @@ The screen only displays what the server sends. It never calculates money or sta
 | Month, step of the month, stats, money balances | Game load API (Member 1) |
 | Pet state and list of problems | `getPetState`, included in the game load response |
 | Goal progress, loans and next repayment | `GET /api/games/:gameId/finance` (Member 3) |
-| Ending a week | `POST /api/games/:gameId/care/end-week` (new, Member 3). The request includes the week being ended. Applies the weekly drop, runs `checkHealth`, and moves to the next week. After week 4 it picks and saves the event and moves to the Event step instead. Refused outside the Care step, or if the week is not the current one |
+| Ending a week | `POST /api/games/:gameId/care/end-week` (Member 3, built in `server/src/pet/end-week.js`). Send `{ week }`, the week being ended; it returns `{ game, statChanges: [{ target, change, reason }] }`. Applies the weekly drop, runs `checkHealth`, and moves to the next week. After week 4 it picks and saves the event and moves to the Event step instead. Refused outside the Care step, or if the week is not the current one |
 
 ## 6. When something goes wrong
 

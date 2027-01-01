@@ -302,7 +302,7 @@ app.use('/api/admin/events', adminEventRoutes({ db, requireUser }));
 
 **Admin screen.** `/admin/events` lists every event, with Edit, Switch on/off and Delete (which asks first). `/admin/events/new` and `/admin/events/:eventId` hold the form. Admins type money in RM (a minus for money going out); the form sends it in sen. The server's `problems` are listed at the top and the fields are marked. Calls go through `client/src/lib/adminApi.js`, not Member 5's `api.js`, because the admin screen needs the server's own 403 and 404 messages and the `problems` list. `npm run dev:sample` uses made-up events from `client/src/sample/admin-events.js`.
 
-Picking the event is not a route: Member 1 calls `pickEvent` when Care week 4 ends.
+Picking the event is not a route: Member 3's `care/end-week` route calls `pickEvent` when Care week 4 ends, and saves the event in `event_history`.
 
 **Database functions behind the admin routes** are in `server/src/events/admin.js`: `listEvents`, `getEvent`, `createEvent`, `updateEvent` and `deleteEvent`. They do not check who is asking, so each admin route must check the admin role first. Also there:
 - `addEvents(db, EVENTS)` for the seed script: adds the 20 events from `server/src/data/events.js`, all or none.
@@ -405,7 +405,7 @@ The event screen (`/games/:gameId/event`) and the result screen (`/games/:gameId
 **Member 3**
 
 5. The sickness event uses your sizes. The other health changes (−5 to −20) are mine; please check they fit your recovery rules.
-6. E12 uses a loan for a want ("buy now, pay later"), and your rules put loan money into Needs. Is that fine for this one event, or should I drop it?
+6. E12 uses a loan for a want ("buy now, pay later"), and your rules put loan money into Needs. Is that fine for this one event, or should I drop it? **Answered by Member 3 (2027-01-01):** yes, keep it. The loan goes into Needs and the cost comes out of Needs straight away, and it teaches what borrowing for a want costs.
 
 **Team**
 
