@@ -270,9 +270,11 @@ Plain server functions: no database or HTTP inside.
 | Function | Returns |
 |---|---|
 | pickEvent(events, history, random) | the event for this month |
-| getChoiceOptions(state, event) | each choice, whether it is available, and the reason if not |
-| resolveChoice(state, event, choiceId) | the list of effects, the result text and the lesson; refused if the choice is unavailable |
+| getChoiceOptions(state, event) | each choice in position order: `{ id, position, label, free, available, unavailableReason?, note? }`. A loan choice has a note with the total to repay |
+| resolveChoice(state, event, choiceId) | `{ choice, effects }`: the stored choice row (label, result text, lesson) and the effects for `applyEffects`, with each stored `take_loan` turned into Member 3's full action. Refuses a choice from another event (400) or one the player cannot take now (409, with the reason) |
 | validateEvent(event) | for the admin screen: every rule in section 6, with a clear message for each problem |
+
+`getChoiceOptions` and `resolveChoice` are in `server/src/events/choices.js`. They check every balance the effects take, in their order, the same way `applyEffects` does, so a choice shown as available is never refused later.
 
 ## 5. Events API
 
@@ -439,8 +441,8 @@ Every Member 4 task, from `CLAUDE.md` (Team roles) and this file. Tick a box onl
 ### C. Rule functions (server, no database)
 - [x] `pickEvent`: random, no repeats until every active event has appeared, then a new round
 - [x] `validateEvent`: three choices, one free, text and amount limits, `take_loan` before the cost
-- [ ] `getChoiceOptions`: which choices are available, and why not ⏳ Member 3's `canAffordFromSavings` and `canTakeLoan`
-- [ ] `resolveChoice`: turn the chosen option into effects, converting `take_loan` with Member 3's `takeLoan` ⏳ Member 3
+- [x] `getChoiceOptions`: which choices are available, and why not (uses Member 3's `canAffordFromSavings` and `canTakeLoan`)
+- [x] `resolveChoice`: turn the chosen option into effects, converting `take_loan` with Member 3's `takeLoan`
 
 ### D. Events API (players)
 - [ ] `GET /api/games/:gameId/event`
