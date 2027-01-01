@@ -6,16 +6,24 @@ import { formatRm } from './format.js';
 
 const lastReachedGoal = (state) => state.goals.filter((goal) => goal.monthReached !== null).at(-1);
 
-// The targets the player can choose now: { minSen, maxSen }. Nothing is allowed when min is above max.
+const MIN_GAP_SEN = Math.ceil(MONTHLY_SALARY_SEN / GOAL_GAP_SALARY_DIVISOR);
+
+// The targets the player can choose now: { minSen, maxSen }.
 export function getGoalRange(state) {
   const { savings } = state.money;
-  const reached = lastReachedGoal(state);
-  // Later goals start higher, so moving the same money around cannot earn the reward twice.
-  const base = reached ? Math.max(reached.targetSen, savings) : 0;
-  return {
-    minSen: Math.max(base + GOAL_SALARIES.min * MONTHLY_SALARY_SEN, savings + Math.ceil(MONTHLY_SALARY_SEN / GOAL_GAP_SALARY_DIVISOR)),
+  const rangeAbove = (base) => ({
+    minSen: Math.max(base + GOAL_SALARIES.min * MONTHLY_SALARY_SEN, savings + MIN_GAP_SEN),
     maxSen: base + GOAL_SALARIES.max * MONTHLY_SALARY_SEN,
-  };
+  });
+
+  // Later goals start higher, so moving the same money around cannot earn the reward twice.
+  const reached = lastReachedGoal(state);
+  if (reached) return rangeAbove(Math.max(reached.targetSen, savings));
+
+  // A player who saved a lot before setting a first goal would have nothing left to choose,
+  // so their range starts from their savings too.
+  const first = rangeAbove(0);
+  return first.minSen <= first.maxSen ? first : rangeAbove(savings);
 }
 
 // For setting a new goal and for changing one. Returns { allowed, reason }.
@@ -25,7 +33,6 @@ export function validateGoal(state, targetSen) {
   if (!Number.isSafeInteger(targetSen)) return refuse('Please enter an amount of money for your goal.');
 
   const { minSen, maxSen } = getGoalRange(state);
-  if (minSen > maxSen) return refuse(`You have already saved too much for a first goal. The highest is ${formatRm(maxSen)}.`);
   if (targetSen < minSen || targetSen > maxSen) return refuse(`Choose a goal from ${formatRm(minSen)} to ${formatRm(maxSen)}.`);
   return { allowed: true, reason: null };
 }

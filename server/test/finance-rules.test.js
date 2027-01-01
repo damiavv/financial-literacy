@@ -175,6 +175,8 @@ describe('the savings goal', () => {
   it.each([
     ['a first goal', {}, rm(1000), rm(3000)],
     ['a first goal with some savings', { savings: rm(900) }, rm(1233.34), rm(3000)],
+    ['the last savings that still fit a first goal', { savings: rm(2666.66) }, rm(3000), rm(3000)],
+    ['a first goal with more savings than that', { savings: rm(2666.67) }, rm(3666.67), rm(5666.67)],
     ['a later goal', { savings: rm(500), goals: [reached] }, rm(3000), rm(5000)],
     ['a later goal with savings above the last one', { savings: rm(2600), goals: [reached] }, rm(3600), rm(5600)],
     ['changing a later goal', { savings: rm(2900), goals: [reached, unreached] }, rm(3900), rm(5900)],
@@ -186,7 +188,7 @@ describe('the savings goal', () => {
 
   it('explains a refusal', () => {
     expect(validateGoal(stateWith(), rm(5000)).reason).toBe('Choose a goal from RM1,000 to RM3,000.');
-    expect(validateGoal(stateWith({ savings: rm(2700) }), rm(3000)).reason).toContain('already saved too much');
+    expect(validateGoal(stateWith({ savings: rm(2700) }), rm(3000)).reason).toBe('Choose a goal from RM3,700 to RM5,700.');
     for (const bad of [undefined, null, '200000', 150000.5, NaN]) expect(validateGoal(stateWith(), bad).allowed).toBe(false);
     expect(validateGoal(stateWith({ step: 'care' }), rm(2000)).allowed).toBe(false);
   });
