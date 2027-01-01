@@ -34,7 +34,8 @@ The project is still being built. Last updated: 1 January 2027.
 | Update function: saves money and pet changes safely, with a reason for each | Built |
 | Creating, listing, loading, finishing and deleting games | Built |
 | Life events: 20 events, random picking and admin management | Built, with an admin screen |
-| Event, result, dashboard, report and game-over screens | Built on sample data; not connected to the server yet |
+| Event and result screens | Built and connected to the server; "Next month" waits for the `next-month` route |
+| Dashboard, report and game-over screens | Built on sample data; not connected to the server yet |
 | Registration, login, sessions and password reset | Built; no real reset email sent yet, which needs the Brevo key |
 | Monthly salary | Rule built; used once the next-month route exists |
 | Budget, pet shop, and income and spending | Built, with investing in the budget |

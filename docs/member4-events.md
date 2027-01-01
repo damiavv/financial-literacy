@@ -286,6 +286,8 @@ Every route checks that the player is logged in and owns the game, validates the
 | `POST /api/games/:gameId/event/choose` | Body: `choiceId`. Checks the choice belongs to this month's event and is still available, then sends its effects to Member 1's update function, saves the choice in `event_history`, and moves to `result`, all in one transaction. A second click is refused because the step is already `result` |
 | `GET /api/games/:gameId/result` | Everything the result screen needs (section 7). Only in the `result` step |
 
+**Built** in `server/src/routes/events.js` (`eventRoutes({ db, requireUser })`, switched on in `server/src/app.js`), with the database work in `server/src/events/play.js` and tests in `server/test/event-routes.test.js`. Choosing does all of this in one transaction, as "Steps" in `CLAUDE.md` says: the choice's effects, Member 3's `updateInvestments` for every active holding, the monthly snapshot from Member 3's `getMonthlySnapshot` saved in `monthly_records` (which closes the month for `GET finance/history`), the choice saved in `event_history`, and the move to `result`.
+
 **Admin routes.** Only users with the admin role; players get 403 "Only admins can manage life events.", and someone not logged in gets Member 2's 401. Built in `server/src/routes/admin-events.js` as `adminEventRoutes({ db, requireUser })`. A refused event (400) also sends `problems`, the list of every problem with its field.
 
 **Not switched on yet.** Like Damia's game routes, they need Member 2's login check, a middleware that sets `req.user` to `{ id, role }` or refuses with 401. Then add this line to `server/src/app.js`, before `apiNotFound`:
@@ -365,6 +367,9 @@ The event screen (`/games/:gameId/event`) and the result screen (`/games/:gameId
 **`GET .../result`** → `{ month, event, choice: { label, resultText, lesson }, moneyChanges, statChanges, stats, money, petState, goalReached, yearlyReportDue }`
 - `moneyChanges` and `statChanges` are `[{ target, change, reason }]`, the shape Member 5's `ChangeList` takes. The update function returns money as `changeSen` and stats as `stat`, so the route renames them.
 - `money` is `{ unallocated, needs, wants, savings }`; `stats` is the four pet stats.
+- `moneyChanges` lists the event's money, any loan taken (the money into Needs and the amount now owed, target `debt`) and the month's investment updates (target `investments`). Salary, budget and Care purchases are left out.
+- `statChanges` lists the stat changes with no week: the event's, and a savings goal reward. Care's weekly changes are left out.
+- `goalReached` is true when a savings goal was reached this month. Both routes also send `problems`, like the game routes.
 
 **"Next month"** calls Member 1's `POST /api/games/:gameId/next-month`, then opens `/games/:gameId`. After every 12th month the button is replaced by a link to the yearly report.
 
@@ -445,15 +450,15 @@ Every Member 4 task, from `CLAUDE.md` (Team roles) and this file. Tick a box onl
 - [x] `resolveChoice`: turn the chosen option into effects, converting `take_loan` with Member 3's `takeLoan`
 
 ### D. Events API (players)
-- [ ] `GET /api/games/:gameId/event`
-- [ ] `POST /api/games/:gameId/event/choose`, sending the effects to `applyEffects` and moving to `result`
-- [ ] `GET /api/games/:gameId/result`
-- [ ] Ownership, step and double-click checks ⏳ Member 2's login
+- [x] `GET /api/games/:gameId/event`
+- [x] `POST /api/games/:gameId/event/choose`, sending the effects to `applyEffects`, updating investments, saving the monthly snapshot and moving to `result`
+- [x] `GET /api/games/:gameId/result`
+- [x] Ownership, step and double-click checks
 
 ### E. Admin (event CRUD)
 - [x] Database functions: list, read, create, update, delete (a used event is switched off), in `server/src/events/admin.js`
 - [x] Admin API routes in front of them, in `server/src/routes/admin-events.js`
-- [ ] Switch the admin routes on in `server/src/app.js` ⏳ Member 2's login check (`requireUser`)
+- [x] Switch the admin routes on in `server/src/app.js` (done by Member 2)
 - [x] Refuse to switch off or delete the last active event, so `pickEvent` always has one to pick
 - [x] Editing updates the same three choice rows, never deletes and recreates them
 - [x] Admin screen in the frontend, with Member 5's components: list at `/admin/events`, form at `/admin/events/new` and `/admin/events/:eventId` (`client/src/screens/AdminEvents.jsx`, `AdminEventForm.jsx`)
@@ -463,20 +468,21 @@ Every Member 4 task, from `CLAUDE.md` (Team roles) and this file. Tick a box onl
 ### F. Screens (frontend, with Member 5's components)
 - [x] Event screen: three choices; an unavailable one shows its reason, not only a colour (with sample data)
 - [x] End-of-month result screen: money and stat changes with reasons, the tiger's state, the lesson, and the "Next month" button (with sample data)
-- [ ] Connect both screens to the real routes, and check them end to end ⏳ section D
-- [ ] Open the event screen when Care week 4 ends ⏳ Member 3's pet home screen
+- [x] Connect both screens to the real routes (the routes send the shapes the screens expect)
+- [ ] Play a whole month in the browser to check it end to end ⏳ Damia's `next-month` route for the "Next month" button
+- [x] Open the event screen when Care week 4 ends (Member 3's pet home screen has the button)
 
 ### G. Tests (Vitest)
 - [x] `pickEvent` and `validateEvent`
-- [ ] Choices: not enough savings, loan limit, free choice always available, bonus into unallocated
+- [x] Choices: not enough savings, loan limit, free choice always available, bonus into unallocated (`server/test/event-choices.test.js`)
 - [x] Admin API: a player or someone not logged in is refused, problems listed, bad ids give "not found" (`server/test/admin-events-routes.test.js`)
-- [ ] Player API: double click, another player's game
+- [x] Player API: double click, another player's game, wrong step, investments and snapshot (`server/test/event-routes.test.js`)
 - [x] Admin database functions: event with no free choice rejected, text saved exactly as typed, history kept (`server/test/events-admin.test.js`)
 - [x] Admin screen: list, switch on/off, delete after asking, create, edit, problems shown, HTML shown as text (`client/src/test/admin.test.jsx`)
 
 ### H. Waiting on others
-- [ ] Member 3: `canTakeLoan`, `takeLoan`, `canAffordFromSavings`, `getPetState`, and answers to questions 5-6
-- [ ] Member 2: login and the admin role
+- [x] Member 3: `canTakeLoan`, `takeLoan`, `canAffordFromSavings`, `getPetState`, and answers to questions 5-6
+- [x] Member 2: login and the admin role
 - [x] Damia: answer to question 3
 - [ ] Team: target age group and language, then update the wording
 
