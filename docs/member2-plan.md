@@ -258,5 +258,5 @@ Ending a week of Care is Member 3's route (`care/end-week`), not this module's.
 **Questions**
 
 1. **Member 1:** can this be added to version 1, with food at RM50? Can a paid bill be saved as a `purchase` with its own `item_key`, so the database does not change?
-2. **Member 3:** can `care/end-week` apply the unpaid bills at the end of week 4? Are 15 points fair next to the weekly drops?
+2. **Member 3:** can `care/end-week` apply the unpaid bills at the end of week 4? Are 15 points fair next to the weekly drops? **Answered by Member 3 (2027-01-01), if Member 1 approves bills:** yes to both. Unpaid bills are applied at the end of week 4, after the weekly drop and before the health check. Losing 15 points is about two weeks of normal drop. One condition: an unpaid water bill never takes cleanliness below 20, where the weekly drop also stops. Member 3 suggests building bills only after a full month can be played from start to finish.
 3. **Member 5:** is there room for a Bills section in the shop's style?
