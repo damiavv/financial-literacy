@@ -2,7 +2,9 @@ import { and, desc, eq } from 'drizzle-orm';
 import { MONTHLY_SALARY_SEN } from '../config/economy.js';
 import { STARTING_STATS } from '../config/pet.js';
 import { games, monthlyRecords } from '../db/schema.js';
+import { repayLoans } from '../finance/loans.js';
 import { AppError } from '../middleware/errors.js';
+import { startMonthEffects } from '../money/start-month.js';
 import { getPetState } from '../pet/rules.js';
 import { loadOwnGameState, readGameRow } from './state.js';
 import { applyEffects } from './update.js';
@@ -37,6 +39,23 @@ export async function listGames(db, userId) {
 
 export async function getGame(db, gameId, userId) {
   return toGameView(await loadOwnGameState(db, gameId, userId));
+}
+
+// The player leaves the result screen, or chooses "Keep playing" after a yearly report.
+// Pays the salary, then takes loan repayments. A second click finds the game in `budget` and is refused.
+export async function startNextMonth(db, gameId, userId) {
+  return db.transaction(async (tx) => {
+    const before = await loadOwnGameState(tx, gameId, userId);
+    if (before.step === 'finished') throw new AppError(409, 'This game has finished.');
+    const effects = startMonthEffects(before, { repayLoans });
+
+    // The new month comes first, so the salary and repayments are recorded in it.
+    const month = before.month + 1;
+    await tx.insert(monthlyRecords).values({ gameId: before.id, month });
+    await tx.update(games).set({ currentMonth: month, currentStep: 'budget' }).where(eq(games.id, before.id));
+    const { state } = await applyEffects(tx, before.id, effects, { type: 'salary' });
+    return toGameView(state);
+  });
 }
 
 // "Finish game", offered with the yearly report after every 12th month. It cannot be undone.

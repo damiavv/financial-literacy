@@ -92,6 +92,77 @@ describe('listing games', () => {
   });
 });
 
+describe('starting the next month', () => {
+  const nextMonth = (id, user = ana) => send('post', `/${id}/next-month`, user);
+  const at = async (values) => {
+    const { id } = (await send('post', '', ana)).body;
+    await db.update(s.games).set({ currentStep: 'result', unallocatedSen: 0, ...values }).where(eq(s.games.id, id));
+    return id;
+  };
+  const addLoan = (gameId, owed, monthly) => db.insert(s.loans).values({
+    gameId, amountBorrowedSen: 10000, amountOwedSen: owed, monthlyRepaymentSen: monthly, monthTaken: 1, reason: 'Vet',
+  });
+  const monthsOf = (id) => db.select().from(s.monthlyRecords).where(eq(s.monthlyRecords.gameId, id));
+
+  it('adds the salary to a new month, and keeps a bonus, leftover money and stats', async () => {
+    const id = await at({ unallocatedSen: 5000, needsSen: 3000, wantsSen: 2000, savingsSen: 7000, hunger: 45 });
+    const response = await nextMonth(id);
+    expect(response.status).toBe(200);
+    expect(response.body).toEqual({
+      ...newGame, id, month: 2, petState: 'happy', stats: { ...newGame.stats, hunger: 45 },
+      money: { unallocated: 105000, needs: 3000, wants: 2000, savings: 7000 },
+    });
+    expect((await send('get', `/${id}`, ana)).body).toEqual(response.body);
+
+    const months = await monthsOf(id);
+    expect(months.map(({ month }) => month)).toEqual([1, 2]);
+    const rows = await db.select().from(s.transactions).where(eq(s.transactions.monthlyRecordId, months[1].id));
+    expect(rows).toMatchObject([{ type: 'salary', target: 'unallocated', changeSen: 100000, week: null }]);
+  });
+
+  it('takes loan repayments after the salary, and closes a loan with its last one', async () => {
+    const id = await at();
+    await addLoan(id, 11000, 3666);
+    await addLoan(id, 3668, 3666);
+    expect((await nextMonth(id)).body.money.unallocated).toBe(100000 - 3666 - 3668);
+    const loans = await db.select().from(s.loans).where(eq(s.loans.gameId, id));
+    expect(loans).toMatchObject([{ amountOwedSen: 7334, status: 'active' }, { amountOwedSen: 0, status: 'paid' }]);
+  });
+
+  it('keeps playing after a yearly report', async () => {
+    const id = await at({ currentMonth: 12 });
+    expect((await nextMonth(id)).body).toMatchObject({ month: 13, step: 'budget', yearlyReportDue: false });
+  });
+
+  it('pays once when the player clicks twice', async () => {
+    const id = await at();
+    const results = await Promise.all([nextMonth(id), nextMonth(id)]);
+    expect(results.map(({ status }) => status).sort()).toEqual([200, 409]);
+    expect((await send('get', `/${id}`, ana)).body).toMatchObject({ month: 2, money: { unallocated: 100000 } });
+    expect(await monthsOf(id)).toHaveLength(2);
+  });
+
+  it.each([
+    ['budget', null, 'This month is not over yet.'],
+    ['care', 4, 'This month is not over yet.'],
+    ['event', null, 'This month is not over yet.'],
+    ['finished', null, 'This game has finished.'],
+  ])('refuses during %s, and changes nothing', async (currentStep, currentWeek, error) => {
+    const id = await at({ currentStep, currentWeek });
+    const before = (await send('get', `/${id}`, ana)).body;
+    const response = await nextMonth(id);
+    expect([response.status, response.body]).toEqual([409, { error }]);
+    expect((await send('get', `/${id}`, ana)).body).toEqual(before);
+    expect(await monthsOf(id)).toHaveLength(1);
+  });
+
+  it("refuses another player's game", async () => {
+    const id = await at();
+    expect((await nextMonth(id, ben)).status).toBe(404);
+    expect((await send('get', `/${id}`, ana)).body.month).toBe(1);
+  });
+});
+
 describe('finishing a game', () => {
   async function gameAt(month, currentStep, currentWeek = null) {
     const { id } = (await send('post', '', ana)).body;
@@ -159,7 +230,7 @@ describe('access', () => {
     expect((await send('get', `/${game.id}`, ana)).body).toEqual(game);
   });
 
-  it.each([['get', ''], ['post', ''], ['get', '/1'], ['post', '/1/finish'], ['delete', '/1']])('refuses %s %s without a login', async (method, path) => {
+  it.each([['get', ''], ['post', ''], ['get', '/1'], ['post', '/1/next-month'], ['post', '/1/finish'], ['delete', '/1']])('refuses %s %s without a login', async (method, path) => {
     expect((await send(method, path)).status).toBe(401);
   });
 });

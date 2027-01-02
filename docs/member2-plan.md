@@ -194,7 +194,7 @@ Ending a week of Care is Member 3's route (`care/end-week`), not this module's.
 | Part | Status |
 |---|---|
 | Accounts, sessions, login limit, password reset and their screens | Built |
-| Start-of-month rule (salary, then repayments) | Built; needs Member 1's next-month route and Member 3's `repayLoans` |
+| Start-of-month rule (salary, then repayments) | Built, and used by Member 1's next-month route |
 | Budget, pet shop, and income and spending, with their screens | Built, with Member 3's funds connected |
 | Monthly commitments (section 12) | Proposed, not built |
 
@@ -216,7 +216,7 @@ Ending a week of Care is Member 3's route (`care/end-week`), not this module's.
 - Production needs `APP_URL` (with `https://`), or the server will not start.
 - Changing an email or password also cancels reset links and logs out other devices. Deleting an account asks for the password.
 
-**Placeholders to confirm:** passwords need at least 8 characters, and usernames need 3 to 20 letters, numbers or underscores.
+**Confirmed by Damia:** passwords need at least 8 characters, and usernames need 3 to 20 letters, numbers or underscores.
 
 ## 12. Monthly commitments (proposed)
 

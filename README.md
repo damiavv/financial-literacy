@@ -26,7 +26,7 @@ Saving everything leaves your tiger hungry, and spending everything leaves you w
 
 ## Progress
 
-The project is still being built. Last updated: 1 January 2027.
+The project is still being built. Last updated: 2 January 2027.
 
 | Part | Status |
 |---|---|
@@ -34,13 +34,13 @@ The project is still being built. Last updated: 1 January 2027.
 | Update function: saves money and pet changes safely, with a reason for each | Built |
 | Creating, listing, loading, finishing and deleting games | Built |
 | Life events: 20 events, random picking and admin management | Built, with an admin screen |
-| Event and result screens | Built and connected to the server; "Next month" waits for the `next-month` route |
+| Event and result screens | Built and connected to the server |
 | Dashboard, report and game-over screens | Built on sample data; not connected to the server yet |
 | Registration, login, sessions and password reset | Built; no real reset email sent yet, which needs the Brevo key |
-| Monthly salary | Rule built; used once the next-month route exists |
+| Starting the next month: salary, then loan repayments | Built |
 | Budget, pet shop, and income and spending | Built, with investing in the budget |
 | Pet rules: weekly care, health check and pet states | Built on the server |
-| Savings goals, loans and investments | Built, with the finance screen; investments change value once the next-month route exists |
+| Savings goals, loans and investments | Built, with the finance screen |
 | Pet home screen | Built and connected to the server |
 | Online version | Not deployed yet |
 
