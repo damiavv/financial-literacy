@@ -61,7 +61,7 @@ Money is whole sen. Errors are `{ "error": "message for the player" }`. Only 4xx
 | `POST /api/games/:gameId/finish` → `game` | Member 1 | Proposed |
 | `GET /api/games/:gameId/finance` | Member 3 | Route decided; field names proposed |
 | `GET /api/games/:gameId/finance/history` → `{ records }` | Member 3 | Route decided; field names proposed |
-| `GET /api/games/:gameId/reports/yearly` and `/reports/final` | Member 5 | To build once the server exists |
+| `GET /api/games/:gameId/reports/yearly` and `/reports/final` | Member 5 | Built by Member 1 in `server/src/routes/reports.js` |
 
 `game` is `{ id, month, step, yearlyReportDue, stats, petState }`.
 
@@ -70,9 +70,9 @@ Money is whole sen. Errors are `{ "error": "message for the player" }`. Only 4xx
 - **Member 1:** store `unallocated` in each monthly record. Reports must count money that is not budgeted yet, and the snapshot does not include it.
 - **Member 3:** confirm that "added to Savings" leaves out money moved on into an investment. The "Where your money went" chart would otherwise count it twice.
 
-## 5. Player evaluation (`TODO: placeholder`)
+## 5. Player evaluation
 
-Proposed by Member 5; needs Member 1's decision. It is a plain function in `client/src/sample/evaluation.js`, with `report.js` beside it. **Both must move to the server**, because the client never calculates results in the real game.
+Proposed by Member 5 and approved by Member 1. It is a plain function in `server/src/reports/evaluation.js`, with `report.js` beside it, because the client never calculates results in the real game. Sample mode uses the same files. The numbers are in `server/src/config/reports.js`; the one-salary targets are placeholders to adjust after testing in play.
 
 | Part | Points | Full marks |
 |---|---|---|

@@ -1,6 +1,7 @@
 import { and, desc, eq } from 'drizzle-orm';
 import { MONTHLY_SALARY_SEN } from '../config/economy.js';
 import { STARTING_STATS } from '../config/pet.js';
+import { MONTHS_PER_REPORT } from '../config/reports.js';
 import { games, monthlyRecords } from '../db/schema.js';
 import { repayLoans } from '../finance/loans.js';
 import { AppError } from '../middleware/errors.js';
@@ -8,8 +9,6 @@ import { startMonthEffects } from '../money/start-month.js';
 import { getPetState } from '../pet/rules.js';
 import { loadOwnGameState, readGameRow } from './state.js';
 import { applyEffects } from './update.js';
-
-const MONTHS_PER_REPORT = 12;
 
 // What the player's browser receives for a game.
 export function toGameView({ id, month, step, week, stats, money }) {

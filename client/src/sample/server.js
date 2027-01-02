@@ -1,10 +1,10 @@
 // A pretend server for `npm run dev:sample`, so these screens can be built and
 // demonstrated before the real API exists. Every figure is made up, and nothing is
 // saved: refreshing the page resets it.
+import { buildReport } from '../../../server/src/reports/report.js';
 import { ApiError } from '../lib/api.js';
 import { endSampleWeek, petStateOf, problemsOf, startSampleCare } from './care.js';
 import { describeSampleFinance, sellSampleHolding, setSampleGoal } from './finance.js';
-import { buildReport } from './report.js';
 
 const SALARY = 200_000; // TODO: placeholder, salary is Member 2's decision
 

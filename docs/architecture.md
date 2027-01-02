@@ -110,6 +110,7 @@ stateDiagram-v2
 | Money | `server/src/money/` | Salary, budget, shop, and income and spending |
 | Finance | `server/src/finance/` | Savings goal, loans, investments and the monthly snapshot |
 | Pet | `server/src/pet/` | Weekly drop, health check and pet states |
+| Reports | `server/src/reports/` | Yearly and final reports, and the player evaluation |
 | Accounts | `server/src/auth/` | Password hashing, login limit, reset links and emails |
 | Game numbers | `server/src/config/` | Salary, pet and finance values, in one place for balancing |
 | Database | `server/src/db/`, `server/drizzle/` | Tables, migrations and the seed script |

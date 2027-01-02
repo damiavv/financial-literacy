@@ -35,7 +35,7 @@ The project is still being built. Last updated: 2 January 2027.
 | Creating, listing, loading, finishing and deleting games | Built |
 | Life events: 20 events, random picking and admin management | Built, with an admin screen |
 | Event and result screens | Built and connected to the server |
-| Dashboard, report and game-over screens | Built on sample data; not connected to the server yet |
+| Dashboard, yearly and final reports, player evaluation and game-over screen | Built and connected to the server |
 | Registration, login, sessions and password reset | Built; no real reset email sent yet, which needs the Brevo key |
 | Starting the next month: salary, then loan repayments | Built |
 | Budget, pet shop, and income and spending | Built, with investing in the budget |
