@@ -92,6 +92,10 @@ describe('a whole game', () => {
       const result = await send('post', `${path}/event/choose`, { choiceId: choose(open).id });
       expect(result.yearlyReportDue).toBe(month % 12 === 0);
       await checkMoneyMatchesHistory(game.id);
+      if (result.yearlyReportDue) {
+        const report = await send('get', `${path}/reports/yearly`);
+        expect(report).toMatchObject({ year: month / 12, toMonth: month, totals: { salary: 12 * SALARY } });
+      }
 
       if (month < months) game = await send('post', `${path}/next-month`);
     }
@@ -99,5 +103,9 @@ describe('a whole game', () => {
     const { records } = await send('get', `${path}/finance/history`);
     expect(records.map(({ month, salary }) => [month, salary])).toEqual(Array.from({ length: months }, (_, i) => [i + 1, SALARY]));
     expect((await send('post', `${path}/finish`)).step).toBe('finished');
+
+    const report = await send('get', `${path}/reports/final`);
+    const { debt, ...owned } = { ...report.closing, netWorth: 0 };
+    expect(report.closing.netWorth).toBe(Object.values(owned).reduce((total, amount) => total + amount, 0) - debt);
   }, 120_000);
 });

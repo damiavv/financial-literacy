@@ -1,20 +1,5 @@
-// Player evaluation. Plain function with no HTTP or database, written to be moved
-// into the Express server unchanged: the real game must score on the server.
-//
-// TODO: placeholder. The "Balanced" split is Member 5's proposal; the team has only
-// decided that happiness and health must count.
-export const EVALUATION_CONFIG = {
-  points: { health: 20, happiness: 20, cushion: 20, debt: 20, growth: 20 },
-  cushionTargetSalaries: 1, // savings worth this many monthly salaries earn full points
-  debtLimitSalaries: 1, // debt worth this many monthly salaries earns no points
-  growthTargetSalariesPerYear: 1, // net worth growth per 12 months for full points
-  levels: [
-    { min: 85, name: 'Thriving', message: 'You looked after your tiger and your money at the same time.' },
-    { min: 70, name: 'Steady', message: 'Your habits are working. One small change could take you further.' },
-    { min: 50, name: 'Growing', message: 'You have a good base. Look at the lowest bar below for your next step.' },
-    { min: 0, name: 'Finding your feet', message: 'Every month is a fresh start, and your tiger is still with you.' },
-  ],
-};
+// Player evaluation. Plain function with no HTTP or database. Rules: docs/member5-ui.md, section 5.
+import { EVALUATION_CONFIG, MONTHS_PER_REPORT } from '../config/reports.js';
 
 const TIPS = {
   health: 'Buy food and soap every week, even in a tight month. It costs less than catching up.',
@@ -41,7 +26,7 @@ export function evaluatePlayer(input, config = EVALUATION_CONFIG) {
   if (!records.length) throw new Error('An evaluation needs at least one month');
   if (!(monthlySalary > 0)) throw new Error('An evaluation needs a monthly salary');
 
-  const growthTarget = monthlySalary * config.growthTargetSalariesPerYear * (records.length / 12);
+  const growthTarget = monthlySalary * config.growthTargetSalariesPerYear * (records.length / MONTHS_PER_REPORT);
   const shares = {
     health: clamp01(average(records.map((r) => r.health)) / 100),
     happiness: clamp01(average(records.map((r) => r.happiness)) / 100),
