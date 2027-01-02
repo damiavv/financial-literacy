@@ -3,8 +3,8 @@ const HOUR = 60 * MINUTE;
 
 // Times are in seconds.
 export const ACCOUNT_CONFIG = {
-  passwordMinLength: 8, // TODO: placeholder, not decided by the team
-  usernamePattern: /^[a-z0-9_]{3,20}$/, // TODO: placeholder, not decided by the team
+  passwordMinLength: 8,
+  usernamePattern: /^[a-z0-9_]{3,20}$/,
   emailMaxLength: 254,
   sessionSeconds: 2 * HOUR, // without activity
   sessionRefreshSeconds: MINUTE, // saves new activity at most this often, to keep requests fast

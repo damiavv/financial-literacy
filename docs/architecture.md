@@ -7,8 +7,6 @@ Pawket is one website with three parts: a React client in the browser, an Expres
 
 ## 1. The whole system
 
-Dashed boxes are planned and not built yet. Of the game rules, only the life events are written so far; the budget, pet and finance rules are in progress.
-
 ```mermaid
 flowchart TB
     subgraph browser["Player's browser"]
@@ -39,10 +37,7 @@ flowchart TB
     routes -->|"reads and admin edits"| drizzle
     drizzle --> db
     routes -.->|"any failure"| errors
-    login -.-> brevo
-
-    classDef planned stroke-dasharray: 6 4
-    class login,brevo planned
+    login -->|"reset link"| brevo
 ```
 
 The client and the API share one address, so the login cookie never has to be sent to another site. During development, Vite serves the client and passes `/api` requests to the Express server.
@@ -111,8 +106,11 @@ stateDiagram-v2
 | Server setup | `server/src/app.js`, `server/src/index.js` | Security headers, routes, serving the client |
 | Routes | `server/src/routes/` | Receives requests and sends responses. No game rules |
 | Game core | `server/src/game/` | Game state, effects and the update function |
-| Life events | `server/src/events/` | Picking, checking and managing events |
-| Passwords | `server/src/auth/` | Password hashing |
+| Life events | `server/src/events/` | Picking, playing, checking and managing events |
+| Money | `server/src/money/` | Salary, budget, shop, and income and spending |
+| Finance | `server/src/finance/` | Savings goal, loans, investments and the monthly snapshot |
+| Pet | `server/src/pet/` | Weekly drop, health check and pet states |
+| Accounts | `server/src/auth/` | Password hashing, login limit, reset links and emails |
 | Game numbers | `server/src/config/` | Salary, pet and finance values, in one place for balancing |
 | Database | `server/src/db/`, `server/drizzle/` | Tables, migrations and the seed script |
 | Tests | `server/test/`, `client/src/test/` | Vitest |
